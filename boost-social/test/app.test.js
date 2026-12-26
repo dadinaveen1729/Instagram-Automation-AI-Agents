@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createStore } from '../lib/store.js';
+import { createAgent } from '../lib/agent.js';
+import { checkPost } from '../lib/compliance.js';
+import { triage, draftReply } from '../lib/generate.js';
+import { publish } from '../lib/publish.js';
+import { createApp } from '../server.js';
+
+const fake = (caption) => ({
+  draftPosts: async (topic, platforms) => ({ source: 'test', posts: platforms.map((platform) => ({ platform, caption, hashtags: [], visualIdea: '', videoScript: '' })) }),
+});
+
+test('health claims are flagged and plain copy is not', () => {
+  assert.ok(checkPost({ platform: 'instagram', caption: 'Cures headaches and boosts recovery' }).length >= 2);
+  assert.deepEqual(checkPost({ platform: 'instagram', caption: 'Pack a can for the trail.' }), []);
+});
+
+test('auto mode schedules clean posts and holds flagged ones', async () => {
+  for (const [caption, expected] of [['See you on the trail', 'scheduled'], ['Treats asthma', 'needs_review']]) {
+    const store = createStore();
+    store.state.settings.mode = 'auto';
+    const [post] = await createAgent(store, fake(caption)).create('Trail', ['instagram']);
+    assert.equal(post.status, expected);
+  }
+});
+
+test('a due post is published once; a failure is not retried by itself', async () => {
+  const store = createStore();
+  store.state.settings.mode = 'auto';
+  let calls = 0;
+  const agent = createAgent(store, { ...fake('Hi'), publish: async () => { calls++; throw new Error('down'); } });
+  const [post] = await agent.create('Trail', ['instagram'], new Date(0).toISOString().replace('1970', '2000'));
+  await agent.publishDue();
+  await agent.publishDue();
+  assert.equal(calls, 1);
+  assert.equal(post.status, 'failed');
+});
+
+test('test mode sends nothing', async () => {
+  assert.equal((await publish({ caption: 'x' }, '')).status, 'test_published');
+});
+
+test('health messages get no automatic reply', async () => {
+  assert.equal(triage('Is this safe for my asthma?'), 'health');
+  assert.equal(await draftReply('Is this safe for my asthma?', 'health', {}), '');
+});
+
+test('server: approval needs warnings confirmed, edits reset approval, forms are refused', async (t) => {
+  const store = createStore();
+  const agent = createAgent(store, fake('Helps with altitude sickness'));
+  const [post] = await agent.create('Trail', ['instagram']);
+  const server = createApp(store, agent);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const url = `http://127.0.0.1:${server.address().port}/api/post`;
+  const send = (body, type = 'application/json') => fetch(url, { method: 'POST', headers: { 'content-type': type }, body: JSON.stringify(body) });
+
+  assert.equal((await send({ id: post.id, action: 'approve' })).status, 400);
+  assert.equal((await send({ id: post.id, action: 'approve', reviewedFlags: true })).status, 200);
+  assert.equal(post.status, 'scheduled');
+  await send({ id: post.id, action: 'save', caption: 'New words' });
+  assert.equal(post.status, 'needs_review');
+  assert.equal((await send({ id: post.id, action: 'delete' }, 'text/plain')).status, 415);
+});
+
+test('autopilot fills seven days, then stops; the kill switch blocks it and publishing', async () => {
+  const store = createStore();
+  let sent = 0;
+  const agent = createAgent(store, { ...fake('Pack a can for the trail.'), publish: async () => { sent++; return { status: 'sent' }; } });
+  store.state.settings.paused = true;
+  assert.equal(await agent.autopilot(), 0);
+  store.state.settings.paused = false;
+  for (let i = 0; i < 7; i++) assert.equal(await agent.autopilot(), 4);
+  assert.equal(await agent.autopilot(), 0);
+  store.state.settings.paused = true;
+  await agent.publishDue(Date.now() + 30 * 86_400_000);
+  assert.equal(sent, 0);
+});
+
+test('when live, template drafts and media-less Instagram posts are held', async () => {
+  const agent = createAgent(createStore(), { isLive: () => true, draftPosts: async () => ({ source: 'template', posts: [{ platform: 'instagram', caption: 'Hi', hashtags: [], visualIdea: '', videoScript: '' }] }) });
+  const [post] = await agent.create('Trail', ['instagram']);
+  assert.equal(post.status, 'needs_review');
+  assert.equal(post.flags.length, 2);
+});

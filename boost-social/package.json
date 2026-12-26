@@ -1,0 +1,9 @@
+{
+  "name": "boost-social",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "dependencies": { "@anthropic-ai/sdk": "^1.25.0" }
+}

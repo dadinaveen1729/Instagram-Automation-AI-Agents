@@ -1,0 +1,36 @@
+# Boost Social
+
+A social media agent dashboard for Boost Oxygen: it drafts posts, holds them for approval,
+schedules them and sorts incoming messages.
+
+## Start
+
+Needs Node 20.12 or newer.
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env
+```
+
+```bash
+npm start
+```
+
+Open http://localhost:4100. Add `ANTHROPIC_API_KEY` to `.env` to have Claude write the drafts.
+
+## How the loop runs
+With autopilot on (the default), the app keeps the next 7 days filled, drafts for Instagram,
+Facebook, TikTok and LinkedIn, screens each draft (one automatic rewrite), schedules and publishes.
+Posts it cannot safely send wait in Approvals. The kill switch stops drafting and publishing.
+
+## Not connected yet
+- No platform is connected. In test mode nothing is sent. With `PUBLISH_WEBHOOK_URL`, due posts
+  are POSTed to that webhook, and your Zapier or Make flow does the actual posting. **With autopilot
+  on, that happens with no approval step.**
+- Instagram, TikTok and YouTube need a photo or video link (Settings). Images and video are not generated.
+- Comments are pasted in by hand, and there are no platform analytics, market or search signals.
+- It runs while this computer and the app are on, and has no sign-in. Do not expose it to the internet.
+- The claim check is a keyword screen, not legal advice.
