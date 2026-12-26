@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Boost agent headquarters</title>
+<meta name="claude:search" content="An animated command center showing a social media agent team for Boost Oxygen: connected panels, moving data lines, a live agent feed and terminal, a guided camera tour and 3D tilt. It runs a clearly labelled demo simulation.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one fixed 2600x1460 stage of five columns, viewed through a moving camera. Single dark theme. */
+:root{color-scheme:dark;--bg:#0b0c12;--panel:#1a1b23;--card:#242631;--ink:#f4f5f8;--mute:#9a9fb0;--amber:#ffa84a;--pink:#ff4d79;--violet:#9d7bff;--cyan:#41d9ef;--green:#4fe39b;
+--disp:'Archivo','Arial Narrow',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--disp)}
+#bg{position:fixed;inset:0;width:100%;height:100%}
+#view{position:fixed;inset:0;perspective:2200px;overflow:hidden;cursor:grab}
+#tilt{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s ease-out}
+#stage{position:absolute;left:0;top:0;width:2600px;height:1460px;transform-origin:0 0;transition:transform 1.6s cubic-bezier(.65,0,.25,1);transform-style:preserve-3d}
+svg.wires{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.wire{fill:none;stroke-width:3;stroke-dasharray:12 9;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-42}}
+h1{position:absolute;left:24px;width:2022px;top:14px;text-align:center;font-size:82px;font-weight:900;font-stretch:80%;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
+h1 em{font-style:normal;color:var(--amber);text-shadow:0 0 34px #ffa84a80}
+.p{position:absolute;border-radius:22px;background:linear-gradient(160deg,#20212b,#15161e);border:2px solid #ffa84a70;padding:16px 18px;box-shadow:0 30px 60px #0009,0 0 26px #ffa84a26;cursor:pointer;animation:fly 1.1s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes fly{from{opacity:0;transform:translateZ(-700px) rotateX(35deg)}}
+.p::before{content:"";position:absolute;inset:-3px;border-radius:24px;padding:3px;background:conic-gradient(from var(--a),transparent 0 70%,var(--amber) 86%,#fff 90%,transparent 94%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:orbit 5s linear infinite;pointer-events:none}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes orbit{to{--a:360deg}}
+.p.hot{border-color:var(--amber);box-shadow:0 30px 60px #0009,0 0 70px #ffa84a80}
+.num{font:700 17px var(--mono);color:var(--mute);margin-right:8px}
+h2{display:inline;font-size:33px;font-weight:900;font-stretch:80%;text-transform:uppercase}
+.sub{font-size:17px;color:#c5c8d4;margin:4px 0 12px}
+.tag{position:absolute;right:16px;top:18px;font:700 13px var(--mono);background:var(--amber);color:#211303;border-radius:7px;padding:3px 9px;animation:blink 2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.55}}
+.icons{display:grid;grid-template-columns:repeat(var(--c,4),1fr);gap:12px 6px;text-align:center}
+.ic{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:14px;line-height:1.1;font-weight:600;transition:transform .35s}
+.ic i{width:58px;height:58px;border-radius:15px;display:grid;place-items:center;font:900 25px var(--disp);font-style:normal;background:#fff;color:var(--k);box-shadow:0 8px 16px #0008;transition:box-shadow .35s}
+.ic i.fill{background:var(--k);color:#fff}
+.ic.on{transform:translateY(-7px) scale(1.12)}
+.ic.on i{box-shadow:0 0 0 4px var(--amber),0 0 34px var(--amber)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.c{background:var(--card);border:2px solid #3b3e4d;border-radius:14px;padding:11px;min-height:112px;transition:.4s}
+.c b{display:block;font-size:21px;margin-top:6px}.c span{font:500 13px var(--mono);color:var(--mute)}
+.c u{text-decoration:none;font-size:26px}
+.c.on{border-color:var(--amber);background:#3a2b1a;transform:translateY(-6px) scale(1.04);box-shadow:0 14px 30px #ffa84a45}.c.on span{color:var(--amber)}
+.folders{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.f{background:var(--card);border:2px solid #3b3e4d;border-radius:11px;padding:9px 11px;font:700 16px var(--mono);border-left:8px solid var(--k);transition:.35s}
+.f span{display:block;font-weight:500;font-size:12px;color:var(--mute);margin-top:3px;white-space:nowrap;overflow:hidden}
+.f.on{border-color:var(--amber);background:#3a2b1a;transform:scale(1.04)}.f.on span{color:var(--amber)}
+.tools{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:14px}
+.tools button{font:700 12px var(--disp);color:var(--ink);background:var(--card);border:2px solid #3b3e4d;border-radius:10px;padding:8px 2px;cursor:pointer}
+.tools button.q{border-color:var(--violet)}.tools button.k{border-color:var(--pink)}
+.tools button em{display:block;font-style:normal;font-size:20px}
+.depts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.d{background:#1d1e27;border:2px solid #ffa84a55;border-radius:16px;padding:12px;height:272px;display:flex;flex-direction:column;transition:.4s;position:relative}
+.d h3{font-size:21px;font-weight:900;font-stretch:82%;text-transform:uppercase;margin-bottom:12px}
+.d .ic{font-size:11px}.d .ic i{width:40px;height:40px;border-radius:11px;font-size:18px}
+.d .st{margin-top:auto;font:700 14px var(--mono);color:var(--amber);white-space:nowrap;overflow:hidden}
+.d .st::before{content:"";display:inline-block;width:12px;height:12px;border:2px solid var(--amber);border-right-color:transparent;border-radius:50%;margin-right:8px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar{height:6px;background:#353846;border-radius:4px;margin-top:8px;overflow:hidden}
+.bar b{display:block;height:100%;width:30%;background:linear-gradient(90deg,#c96f1d,var(--amber),#ffe0b5);border-radius:4px;transition:width .6s linear}
+.d.hot{border-color:var(--amber);transform:scale(1.045) translateZ(40px);background:#2b2318;box-shadow:0 0 44px #ffa84a70;z-index:2}
+.ev{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:2px solid #3b3e4d;border-radius:11px;padding:11px 13px;margin-top:8px;font-size:18px;font-weight:700;transition:.3s}
+.ev span{font:700 12px var(--mono);color:var(--mute)}
+.ev.on{border-color:var(--cyan);background:#12333d;transform:translateX(-14px);box-shadow:0 0 28px #41d9ef66}.ev.on span{color:var(--cyan)}
+.note{font-size:16px;color:#c5c8d4;margin-top:12px;line-height:1.35}
+#focus{cursor:default;display:flex;flex-direction:column;border-color:#4a4d5e}
+#clock{float:right;font:700 20px var(--mono);color:var(--pink);border:2px solid var(--pink);border-radius:10px;padding:5px 12px}
+#clock::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--pink);margin-right:9px;animation:blink 1s infinite}
+.eyebrow{font:700 14px var(--mono);color:var(--mute);letter-spacing:2px}
+#topic{font:700 15px var(--mono);color:var(--amber);margin-top:14px}
+#focus h2{display:block;font-size:40px;line-height:1;margin:6px 0}
+#feed{height:520px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;margin:8px 0}
+.m{flex:none;background:var(--card);border:2px solid #3b3e4d;border-radius:14px;padding:11px 13px;font-size:17px;line-height:1.3;animation:in .55s cubic-bezier(.2,.9,.3,1.3)}
+.m small{display:block;font:700 13px var(--mono);color:var(--mute);margin-bottom:4px}.m small b{color:var(--ink);font:800 16px var(--disp)}
+.m.owner{background:#3b2a78;border-color:var(--violet)}
+@keyframes in{from{opacity:0;transform:translateY(40px) rotateX(-40deg) scale(.92)}}
+#term{height:270px;background:#08090d;border-radius:14px;padding:12px 14px;font:500 14px/1.55 var(--mono);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;border:2px solid #2b2e3b}
+#term div{white-space:nowrap;overflow:hidden;flex:none}
+#counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+#counts div{background:var(--card);border-radius:11px;padding:8px 11px;font:700 11px var(--mono);color:var(--mute);text-transform:uppercase}
+#counts b{display:block;font-size:30px;color:var(--amber)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font:700 12px var(--mono);color:var(--mute);text-transform:uppercase}
+.legend i{display:inline-block;width:26px;height:4px;background:var(--k);margin-right:7px;vertical-align:middle}
+#mode{position:fixed;left:12px;top:12px;font:700 12px var(--mono);padding:6px 11px;border-radius:8px;background:#2a1f10;color:var(--amber);border:1px solid var(--amber);z-index:5;max-width:70vw}
+#cap{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);width:min(92vw,900px);text-align:center;font-weight:800;font-size:clamp(17px,3.2vw,32px);letter-spacing:2px;text-transform:uppercase;text-shadow:0 3px 14px #000,0 0 30px #000;pointer-events:none;z-index:5}
+#cap span{display:inline-block;animation:word .5s backwards}
+@keyframes word{from{opacity:0;transform:translateY(18px);filter:blur(6px)}}
+nav{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;z-index:6;white-space:nowrap}
+nav button,nav a{font:800 14px var(--disp);text-decoration:none;color:var(--ink);background:#1c1e28e6;border:1px solid #474b5c;border-radius:99px;padding:10px 15px;cursor:pointer}
+nav [aria-pressed=true]{background:var(--amber);color:#211303;border-color:var(--amber)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--cyan)}
+body.paused *{animation-play-state:paused!important}
+body.paused .tag{background:#555a6b;color:#ddd}
+.off{opacity:.3;filter:grayscale(1)}
+@media (max-width:600px){nav button,nav a{padding:9px 11px;font-size:13px}}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="view"><div id="tilt"><div id="stage">
+  <svg class="wires" id="wires" viewBox="0 0 2600 1460" width="2600" height="1460"></svg>
+  <h1>AI native <em>social media agent</em> team</h1>
+</div></div></div>
+<div id="mode">DEMO: simulated activity. No accounts connected.</div>
+<div id="cap" aria-live="polite"></div>
+<nav>
+  <button id="bTour" aria-pressed="false">Tour</button>
+  <button id="bAll" aria-pressed="false">Full map</button>
+  <button id="b3d" aria-pressed="true">3D</button>
+  <button id="bPause" aria-pressed="false">Pause</button>
+  <button id="bLive" aria-pressed="false" hidden>Live data</button>
+  <a id="bApp" href="/app" hidden>Controls</a>
+</nav>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const stage = $('#stage');
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// ---------- panels ----------
+const icon = ([name, glyph, color, fill]) => `<div class="ic"><i class="${fill ? 'fill' : ''}" style="--k:${color}">${glyph}</i>${name}</div>`;
+const icons = (list, cols) => `<div class="icons" style="--c:${cols}">${list.map(icon).join('')}</div>`;
+function panel(id, x, y, w, h, num, title, sub, body) {
+  const el = document.createElement('section');
+  el.className = 'p'; el.id = id;
+  el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;animation-delay:${(x / 2600 + y / 4000).toFixed(2)}s`;
+  el.innerHTML = `<span class="num">${num}</span><h2>${title}</h2><span class="tag">RUNNING</span><p class="sub">${sub}</p>${body}`;
+  el.onclick = () => { stopTour(); focusOn(id); };
+  stage.append(el);
+  return el;
+}
+panel('signals', 24, 120, 450, 326, '01', 'Signals', 'where every market and brand signal comes from', icons([
+  ['Search queries','S','#1a73e8'],['GA4 sessions','G','#f29900'],['Rankings','R','#ff642d',1],['Google reviews','★','#1a73e8'],
+  ['FB & IG insights','∞','#0866ff',1],['LinkedIn','in','#0a66c2'],['YouTube','▶','#ff0033'],['Web mentions','W','#16c65f',1]], 4));
+panel('record', 24, 466, 450, 318, '02', 'System of record', 'one profile for every customer and asset', icons([
+  ['CRM','H','#ff5c35',1],['Content calendar','▦','#2d7ff9'],['Asset drive','▲','#0f9d58'],['Brand wiki','N','#111'],
+  ['Customer data','≋','#35b58b'],['Unified store','ϟ','#3ecf8e'],['Publish calendar','31','#1a73e8']], 4));
+panel('owner', 24, 804, 450, 214, '·', 'Owner input', 'what the one human sets', icons([
+  ['Brand voice','📣','#333'],['Budget cap','💰','#333'],['Approval bar','✅','#333'],['Positioning','🧭','#333']], 4));
+panel('brain', 24, 1038, 450, 336, '03', 'The brain', 'the labour', icons([
+  ['Claude reasoning','✳','#d97757'],['Agent runner','⛓','#1c3c3c'],['Memory store','🐘','#336791'],['Visuals','⛵','#111',1],['Voice-over','||','#111'],['Transcribe','Wh','#555',1]], 3)
+  + '<p class="note">Claude reasons and writes. Agents run the steps, memory keeps every topic.</p>');
+
+const STEPS = [['🗂','Collects','every signal'],['⭐','Scores','what matters now'],['📋','Briefs','the right team'],['📝','Drafts','in your voice'],['📅','Schedules','every channel'],['🧑','Approves','or calls the owner']];
+panel('orch', 518, 120, 460, 570, '03', 'Orchestrator', 'every event enters here first',
+  `<div class="cards">${STEPS.map(([e,t,s]) => `<div class="c"><u>${e}</u><b>${t}</b><span>${s}</span></div>`).join('')}</div>
+  <p class="note">Routine content ships end to end. Health claims and edge cases reach the owner.</p><br>`
+  + icons([['Claude','✳','#d97757'],['Agent graph','◉','#1c3c3c'],['Playbook','📘','#333']], 3));
+const FOLDERS = [['/brand-brain','voice-guide.md','#ffa84a'],['/signals-seo','keyword-map.md','#3b82f6'],['/content','hook-bank.md','#ff4d79'],['/creative','visual-specs.md','#4fe39b'],
+  ['/social','channel-playbooks.md','#9d7bff'],['/reputation','review-replies.md','#41d9ef'],['/conversation','faq-library.md','#facc15'],['/reporting','kpi-model.md','#2dd4bf']];
+panel('know', 518, 712, 460, 662, '04', 'Knowledge layer', 'the brand brain, one shared workspace',
+  `<div class="folders">${FOLDERS.map(([n,f,k]) => `<div class="f" style="--k:${k}">${n}<span>${f}</span></div>`).join('')}</div>
+  <div class="tools">${[['🖥','Dashboard'],['✅','Approvals','q'],['📄','Activity'],['🔐','Access'],['🔔','Alerts'],['⏻','Kill switch','k']].map(([e,t,c]) => `<button class="${c||''}" data-tool="${t}"><em>${e}</em>${t}</button>`).join('')}</div>`);
+
+const DEPTS = [
+  ['radar','Market radar',[['Rivals','R','#ff642d'],['Mentions','B','#16c65f',1],['Audience','S','#c026d3'],['Traffic','◐','#2563eb'],['Alerts','!','#d93025']],['watching mentions','tracking a rival promo','listening for trail talk']],
+  ['search','Search visibility',[['Queries','G','#1a73e8'],['Ranks','R','#ff642d'],['Sessions','▮','#f29900'],['Backlinks','a','#1d4ed8',1],['Crawl','🕷','#333']],['checking rankings','logging backlinks','crawling the site']],
+  ['content','Content engine',[['Claude drafts','✳','#d97757'],['Briefs','▥','#7c3aed'],['Research','≡','#0d9488'],['Grammar','G','#15a36a'],['Calendar','▦','#2d7ff9']],['writing the brief','drafting in your voice','tightening the hook']],
+  ['studio','Creative studio',[['Graphics','C','#00c4cc',1],['Images','⛵','#111',1],['Video','▶','#0b84f3'],['Layouts','F','#a259ff'],['Voice','||','#111']],['generating b-roll','rendering the reel','sizing 9:16 cuts']],
+  ['reviews','Reviews & reputation',[['Reviews','★','#1a73e8'],['Inbox','P','#111'],['Requests','✦','#7c3aed',1],['Claude reply','✳','#d97757'],['Watch','B','#16c65f',1]],['drafting a reply','new review in','flagging a complaint']],
+  ['publish','Publishing & social',[['Scheduler','∞','#333'],['Blog','W','#21759b'],['Facebook','f','#0866ff',1],['Instagram','◎','#e1306c',1],['LinkedIn','in','#0a66c2',1],['TikTok','♪','#111'],['YouTube','▶','#ff0033',1]],['scheduling TikTok','queueing the blog','posting to Instagram']],
+  ['leads','Leads & conversations',[['Chat flows','m','#111'],['CRM','H','#ff5c35',1],['SMS','◉','#f22f46',1],['Booking','C','#006bff'],['Inbox','F','#7c3aed',1]],['capturing the DM','logging a wholesale lead','sending the link']],
+  ['results','Results & ROI',[['Reports','8','#4285f4'],['Warehouse','Q','#4285f4'],['Metrics','▦','#509ee3'],['Margin','◎','#555',1]],['syncing data','scoring the post','updating the model']]];
+panel('depts', 1022, 120, 610, 1254, '05', 'Departments', 'eight teams, the orchestrator hands each one its work',
+  `<div class="depts">${DEPTS.map(([id,n,l,s]) => `<div class="d" id="d-${id}"><h3>${n}</h3>${icons(l, l.length > 5 ? 4 : 5)}<div class="st">${s[0]}</div><div class="bar"><b></b></div></div>`).join('')}</div>`);
+
+panel('engage', 1676, 120, 370, 300, '06', 'Engage', 'approved content goes out from one brain',
+  icons([['Scheduler','∞','#333'],['Blog posts','W','#21759b'],['Google posts','G','#1a73e8'],['Chat replies','m','#111']], 4) + '<p class="note">👥 Audience: followers, customers, reviewers</p>');
+const EVENTS = ['Search demand spikes','Competitor drops a promo','One-star review lands','Calendar looks thin','A post goes viral','Ranking drops a page','Ad creative fatigues','DM or lead at 11pm'];
+panel('events', 1676, 440, 370, 582, '↻', 'Interrupts', 'handled as they happen', EVENTS.map(e => `<div class="ev">${e}<span>AUTO</span></div>`).join(''));
+panel('data', 1676, 1042, 370, 332, '07', 'Data & watch', 'the numbers behind every card', icons([
+  ['Sync','≈','#635bff'],['Models','✕','#ff694b'],['Warehouse','Q','#4285f4'],['Dashboards','8','#4285f4'],['Hosting','▲','#000',1],['Errors','◬','#6c5fc7'],['Flags','⚑','#555',1]], 4));
+
+const focus = document.createElement('section');
+focus.className = 'p'; focus.id = 'focus';
+focus.style.cssText = 'left:2090px;top:20px;width:486px;height:1420px';
+focus.innerHTML = `<div><span id="clock">LIVE</span><span class="eyebrow">AGENT IN FOCUS</span></div>
+  <div id="topic"></div><h2>Creative · Publishing · Engage</h2><p class="sub">Visual, voice and video built, scheduled, sent from one brain.</p>
+  <div class="bar"><b id="prog"></b></div><div id="feed"></div><div id="term"></div><div id="counts"></div>
+  <div class="legend">${[['#fff','Buyer journey'],['var(--pink)','Feedback loop'],['var(--violet)','Human control'],['var(--mute)','Background data'],['var(--cyan)','Safety net']].map(([k,t]) => `<span><i style="--k:${k}"></i>${t}</span>`).join('')}</div>`;
+stage.append(focus);
+
+// ---------- wires with travelling light ----------
+const WIRES = [
+  ['M474 250H518','#fff'],['M474 560H496V330H518','#fff'],['M474 1160H504V640H518','#fff'],
+  ['M474 880H488V520H518','#9d7bff'],['M518 900H496V960H474','#41d9ef'],
+  ['M978 390H1022','#fff'],['M1022 900H978','#41d9ef'],['M978 640H1000V1100H1022','#41d9ef'],
+  ['M1632 260H1676','#fff'],['M1632 700H1676','#41d9ef'],['M1676 1180H1632','#9a9fb0'],
+  ['M2046 270H2068V1415H10V280H24','#ff4d79']];
+$('#wires').innerHTML = WIRES.map(([d,c], i) => {
+  const long = c === '#ff4d79', n = long ? 6 : 1, dur = long ? 11 : 1.6;
+  return `<path class="wire" d="${d}" stroke="${c}"/>` + Array.from({length:n}, (_, k) =>
+    `<circle r="7" fill="${c}" style="filter:drop-shadow(0 0 9px ${c})"><animateMotion dur="${dur}s" begin="-${(k * dur / n + i * .37).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`).join('');
+}).join('') + '<text x="1560" y="1447" fill="#ff4d79" font-family="JetBrains Mono,monospace" font-weight="700" font-size="20">RESULTS FEED SIGNALS AGAIN</text>';
+
+// ---------- demo story ----------
+let paused = false, live = false;
+const counts = {'signal sources':8,'topics flagged':112,'drafts written':28,'assets built':108,'posts scheduled':182,'waiting for you':1};
+function drawCounts(c = counts) { $('#counts').innerHTML = Object.entries(c).map(([k,v]) => `<div><b>${v}</b>${k}</div>`).join(''); }
+const flash = (el, cls, ms) => { if (!el) return; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); };
+function say(from, to, text, time, cls = '') {
+  const m = document.createElement('div'); m.className = `m ${cls}`;
+  const head = document.createElement('small'), who = document.createElement('b');
+  who.textContent = from; head.append(who, ` → ${to}  ${time || new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`);
+  m.append(head, text); $('#feed').append(m);
+  while ($('#feed').children.length > 6) $('#feed').firstChild.remove();
+}
+function type(text, color) {
+  const d = document.createElement('div'); d.style.color = color; $('#term').append(d);
+  while ($('#term').children.length > 11) $('#term').firstChild.remove();
+  let i = 0; const t = setInterval(() => { d.textContent = text.slice(0, i += 3); if (i >= text.length) clearInterval(t); }, 16);
+}
+const C = '#41d9ef', G = '#4fe39b', A = '#ffa84a';
+const STORIES = [
+  [3,'Weekend hike at 9,000 feet','content','Calendar looks thin: filling the week.'],
+  [0,'Game day bag checklist','search','Search demand spikes: drafting while it is hot.'],
+  [4,'Summit reel, the follow up','studio','A post goes viral: repurposing it.'],
+  [2,'Reply to a one-star review','reviews','Low review lands: reply drafted, owner alerted.'],
+  [7,'Wholesale question at 11pm','leads','DM at 11pm: lead captured and logged.'],
+  [6,'Fresh road trip creative','studio','Ad creative fatigues: rebuilding it.'],
+  [1,'Our answer to a rival promo','radar','Competitor promo spotted: plan adjusted.'],
+  [5,'Guide to packing for high places','publish','Ranking slips: updating the page.']];
+let story = 0, step = 0;
+function beat() {
+  if (paused || live) return;
+  const [ev, topic, dept, headline] = STORIES[story % STORIES.length];
+  const orch = $$('#orch .c'), folders = $$('#know .f');
+  if (step < 6) { flash(orch[step], 'on', 1700); flash(folders[(story + step) % 8], 'on', 1700); }
+  $('#prog').style.width = `${(step + 1) / 7 * 100}%`;
+  [
+    () => { $('#topic').textContent = `TOPIC · "${topic.toUpperCase()}"`; flash($$('.ev')[ev], 'on', 6000); flash($('#signals'), 'hot', 1600); counts['topics flagged']++;
+            say('Signals', 'Orchestrator', headline); type(`$ agent interrupt --event "${EVENTS[ev].toLowerCase()}"`, A); },
+    () => { say('Orchestrator', 'All departments', `Brief: "${topic}". Voice: upbeat, honest, no medical claims.`); type('→ orchestrator.score(signal)', C); type('✓ priority set', G); },
+    () => { flash($('#d-' + dept), 'hot', 5200); flash($('#know'), 'hot', 1600); type('$ orchestrator dispatch --to ' + dept, A); type('✓ team briefed', G); },
+    () => { flash($('#d-content'), 'hot', 1700); flash($('#brain'), 'hot', 1600); counts['drafts written']++; say('Content Engine', 'Orchestrator', 'Draft ready: hook, caption and 30-second script.'); type('→ claude.messages.create({ stream: true })', C); },
+    () => { flash($('#d-studio'), 'hot', 1700); counts['assets built'] += 3; type('→ studio.render("reel_9x16")', C); type('rendering ▓▓▓▓▓▓▓▓▓▓▓▓ 100%', A); },
+    () => { flash($('#d-publish'), 'hot', 1700); flash($('#engage'), 'hot', 1700); counts['posts scheduled'] += 4; say('Publishing & Social', 'Orchestrator', 'Scheduled on Instagram, TikTok, Facebook and LinkedIn.'); type('✓ 4 posts scheduled', G); },
+    () => { flash($('#d-results'), 'hot', 1700); flash($('#data'), 'hot', 1600); if (story % 3 === 2) { counts['waiting for you']++; say('Safety Check', 'Owner', 'One line needs your eye before it ships.', null, 'owner'); } else say('Results', 'Signals', 'Results logged. They shape the next brief.'); },
+  ][step]();
+  drawCounts();
+  if (++step > 6) { step = 0; story++; }
+}
+say('Owner', 'Orchestrator', 'Voice: warm and confident, no hard sell. Routine posts can ship without me.', null, 'owner');
+drawCounts(); beat(); setInterval(beat, 1800);
+
+// busy work: spinners' text, progress bars, icons lighting up
+setInterval(() => {
+  if (paused) return;
+  $$('.d').forEach((d, i) => {
+    const bar = $('.bar b', d), w = (parseFloat(bar.style.width) || (i * 13) % 90) + 4 + Math.random() * 9;
+    bar.style.width = `${w > 100 ? 6 : w}%`;
+    if (w > 100 && !live) $('.st', d).textContent = pick(DEPTS[i][3]);
+  });
+  flash(pick($$('.ic')), 'on', 900); flash(pick($$('.ic')), 'on', 900);
+}, 550);
+setInterval(() => { $('#clock').textContent = `${paused ? 'PAUSED' : live ? 'LIVE' : 'DEMO'} ${new Date().toLocaleTimeString([], {hour12:false, hour:'2-digit', minute:'2-digit', second:'2-digit'})}`; }, 1000);
+
+// ---------- camera, tour, 3D ----------
+const TOUR = [
+  [null,'Meet your social media agent team'],['signals','First, it watches what people are talking about'],['orch','One orchestrator decides what matters now'],
+  ['know','It reads your brand playbook'],['depts','Eight departments do the work'],['focus','It writes the post in your voice'],
+  ['events','It reacts while you sleep'],['engage','And it schedules everything on every channel'],['owner','You only set the rules']];
+let target = null, tourAt = -1, tourTimer;
+function focusOn(id) {
+  target = id;
+  const el = id && document.getElementById(id), W = innerWidth, H = innerHeight;
+  const [x, y, w, h] = el ? [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight] : [0, 0, 2600, 1460];
+  const s = Math.min((W - 16) / w, (H - (el ? 150 : 100)) / h, 1.6);
+  stage.style.transform = `translate(${(W - w * s) / 2 - x * s}px,${(H - 30 - h * s) / 2 - y * s}px) scale(${s})`;
+  $('#bAll').setAttribute('aria-pressed', !id);
+}
+function caption(text) { $('#cap').replaceChildren(...text.split(' ').flatMap((w, i) => { const s = document.createElement('span'); s.textContent = w; s.style.animationDelay = `${i * .11}s`; return [s, ' ']; })); }
+function tourStep() { tourAt = (tourAt + 1) % TOUR.length; const [id, text] = TOUR[tourAt]; focusOn(id); caption(text); }
+function startTour() { stopTour(); tourAt = -1; tourStep(); tourTimer = setInterval(() => { if (!paused) tourStep(); }, 4800); $('#bTour').setAttribute('aria-pressed', true); }
+function stopTour() { clearInterval(tourTimer); $('#cap').replaceChildren(); $('#bTour').setAttribute('aria-pressed', false); }
+$('#bTour').onclick = () => $('#bTour').getAttribute('aria-pressed') === 'true' ? (stopTour(), focusOn(null)) : startTour();
+$('#bAll').onclick = () => { stopTour(); focusOn(null); };
+let three = true;
+$('#b3d').onclick = () => { three = !three; $('#b3d').setAttribute('aria-pressed', three); $('#tilt').style.transform = three ? 'rotateX(7deg)' : 'none'; };
+$('#tilt').style.transform = 'rotateX(7deg)';
+addEventListener('pointermove', e => { if (three) $('#tilt').style.transform = `rotateX(${7 - (e.clientY / innerHeight - .5) * 9}deg) rotateY(${(e.clientX / innerWidth - .5) * 12}deg)`; });
+addEventListener('keydown', e => { if (e.key === 'Escape') { stopTour(); focusOn(null); } });
+addEventListener('resize', () => focusOn(target));
+function setPaused(v) { paused = v; document.body.classList.toggle('paused', v); $('#bPause').setAttribute('aria-pressed', v); $('#bPause').textContent = v ? 'Resume' : 'Pause'; $$('.tag').forEach(t => t.textContent = v ? 'PAUSED' : 'RUNNING'); v ? $('#wires').pauseAnimations() : $('#wires').unpauseAnimations(); }
+$('#bPause').onclick = () => setPaused(!paused);
+
+// ---------- live data (only when served by the app itself) ----------
+let seen = '';
+async function readState() { const r = await fetch('api/state'); if (!r.ok) throw 0; return r.json(); }
+function showLive(d) {
+  const n = (...s) => d.posts.filter(p => s.includes(p.status)).length;
+  drawCounts({'drafts written':d.posts.length,'scheduled':n('scheduled'),[d.live ? 'sent' : 'test published']:n('sent','test_published'),'messages':d.messages.length,'waiting for you':n('needs_review','failed'),'platform links':d.live ? 1 : 0});
+  const key = d.feed[0]?.at + d.feed.length;
+  if (key !== seen) { seen = key; $('#feed').replaceChildren(); $('#term').replaceChildren(); d.feed.slice(0, 6).reverse().forEach(f => { say(f.from, f.to, f.text, new Date(f.at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})); type(`→ ${f.from}: ${f.text}`, C); }); }
+  if (d.settings.paused !== paused) setPaused(d.settings.paused);
+}
+function setLive(v) {
+  live = v; seen = ''; $('#bLive').setAttribute('aria-pressed', v);
+  $('#mode').textContent = v ? 'LIVE DATA: greyed teams are not connected' : 'DEMO: simulated activity. No accounts connected.';
+  ['#signals', '#record', '#data', '#d-radar', '#d-search', '#d-studio', '#d-results'].forEach(s => $(s).classList.toggle('off', v));
+  $('#topic').textContent = ''; $('#prog').style.width = '0';
+  if (!v) { $('#feed').replaceChildren(); $('#term').replaceChildren(); drawCounts(); setPaused(false); }
+}
+$('#bLive').onclick = () => setLive(!live);
+$$('[data-tool]').forEach(b => b.onclick = async e => {
+  e.stopPropagation();
+  if (b.dataset.tool === 'Kill switch') {
+    if (!live) return setPaused(!paused);
+    await fetch('api/kill', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({paused:!paused})});
+    setPaused(!paused);
+  } else if (live) location.href = '/app';
+});
+readState().then(d => { $('#bLive').hidden = $('#bApp').hidden = false; setInterval(async () => { if (live) try { showLive(await readState()); } catch { $('#mode').textContent = 'LIVE DATA: the app stopped answering'; } }, 2500); }).catch(() => {});
+
+// ---------- drifting particles ----------
+const bg = $('#bg'), g = bg.getContext('2d');
+const dots = Array.from({length:90}, () => [Math.random(), Math.random(), Math.random() * .8 + .2]);
+(function draw() {
+  if (bg.width !== innerWidth || bg.height !== innerHeight) { bg.width = innerWidth; bg.height = innerHeight; }
+  g.clearRect(0, 0, bg.width, bg.height);
+  for (const d of dots) { if (!paused) d[1] = (d[1] - .00035 * d[2] + 1) % 1; g.fillStyle = `rgba(255,168,74,${d[2] * .45})`; g.beginPath(); g.arc(d[0] * bg.width, d[1] * bg.height, d[2] * 2.2, 0, 7); g.fill(); }
+  requestAnimationFrame(draw);
+})();
+
+focusOn(null);
+if (innerWidth < 800) setTimeout(startTour, 1500);
+</script>
+</body>
+</html>

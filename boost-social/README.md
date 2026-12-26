@@ -19,7 +19,8 @@ cp .env.example .env
 npm start
 ```
 
-Open http://localhost:4100. Add `ANTHROPIC_API_KEY` to `.env` to have Claude write the drafts.
+Open http://localhost:4100 for the animated agent headquarters (it starts as a labelled demo; press Live data for real activity).
+The controls are at http://localhost:4100/app. Add `ANTHROPIC_API_KEY` to `.env` to have Claude write the drafts.
 
 ## How the loop runs
 With autopilot on (the default), the app keeps the next 7 days filled, drafts for Instagram,

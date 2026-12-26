@@ -10,7 +10,7 @@ import { PLATFORMS } from './lib/platforms.js';
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 if (existsSync(here('.env'))) process.loadEnvFile(here('.env'));
 
-const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
+const FILES = { '/': ['hq.html', 'text/html'], '/app': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
 
 export function createApp(store = createStore(here('data/store.json')), agent = createAgent(store)) {
   const { state, save, log } = store;
