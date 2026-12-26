@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createStore } from '../lib/store.js';
 import { createAgent } from '../lib/agent.js';
 import { checkPost } from '../lib/compliance.js';
-import { triage, draftReply } from '../lib/generate.js';
+import { triage, draftReply, FIXED_REPLIES } from '../lib/generate.js';
 import { publish } from '../lib/publish.js';
 import { createApp } from '../server.js';
 
@@ -41,9 +41,11 @@ test('test mode sends nothing', async () => {
   assert.equal((await publish({ caption: 'x' }, '')).status, 'test_published');
 });
 
-test('health messages get no automatic reply', async () => {
+test('health and emergency messages get fixed replies', async () => {
   assert.equal(triage('Is this safe for my asthma?'), 'health');
-  assert.equal(await draftReply('Is this safe for my asthma?', 'health', {}), '');
+  assert.equal(triage('I used it and now I have chest pain'), 'emergency');
+  assert.match(await draftReply('Is this safe for my asthma?', 'health', {}), /recreational use only/);
+  assert.match(await draftReply('I cannot breathe', 'emergency', {}), /call 911/);
 });
 
 test('server: approval needs warnings confirmed, edits reset approval, forms are refused', async (t) => {
@@ -97,12 +99,14 @@ test('hosted app needs the password', async (t) => {
   assert.equal((await fetch(`${url}/healthz`)).status, 200);
 });
 
-test('safe comments are answered once; health questions are never answered', async () => {
+test('comments are answered once; emergencies stay open for a person', async () => {
   const sent = [];
-  const agent = createAgent(createStore(), { isLive: () => true, hasClaude: () => true, draftReply: async (t, c) => (c === 'health' ? '' : 'Thanks!'), publish: async (p) => { sent.push(p); return {}; } });
+  const agent = createAgent(createStore(), { isLive: () => true, hasClaude: () => true, draftReply: async (t, c) => (c === 'health' ? FIXED_REPLIES.health : 'Thanks!'), publish: async (p) => { sent.push(p); return {}; } });
   await agent.receive({ text: 'Love it', platform: 'instagram', commentId: '1' });
   await agent.receive({ text: 'Love it', platform: 'instagram', commentId: '1' });
   await agent.receive({ text: 'Is it safe for asthma?', platform: 'instagram', commentId: '2' });
-  assert.equal(sent.length, 1);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].caption, FIXED_REPLIES.health);
+  await agent.receive({ text: 'I have chest pain', platform: 'instagram', commentId: '3' });
   assert.equal(sent[0].type, 'reply');
 });

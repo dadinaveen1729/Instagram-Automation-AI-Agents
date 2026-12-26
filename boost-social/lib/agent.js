@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { checkPost } from './compliance.js';
-import { draftPosts, draftReply, hasClaude, triage } from './generate.js';
+import { draftPosts, draftReply, FIXED_REPLIES, hasClaude, triage } from './generate.js';
 import { publish } from './publish.js';
 import { PLATFORMS } from './platforms.js';
 
@@ -110,12 +110,14 @@ export function createAgent(store, deps = {}) {
     save();
     message.reply = await (deps.draftReply || draftReply)(body, category, state.settings);
     const { mode, paused, banned } = state.settings;
-    const safe = message.reply && !checkPost({ caption: message.reply }, banned).length;
-    // Only Claude's replies are sent; the stand-in template stays a draft.
-    if (safe && commentId && mode === 'auto' && !paused && isLive() && (deps.hasClaude || hasClaude)()) {
+    const fixed = message.reply === FIXED_REPLIES[category];
+    const safe = fixed || (message.reply && !checkPost({ caption: message.reply }, banned).length);
+    // Fixed replies and Claude's replies are sent; the stand-in template stays a draft.
+    if (safe && commentId && mode === 'auto' && !paused && isLive() && (fixed || (deps.hasClaude || hasClaude)())) {
       try {
         await send({ type: 'reply', id: message.id, platform, commentId, caption: message.reply });
-        message.done = true;
+        // An emergency stays open so that a person still sees it.
+        message.done = category !== 'emergency';
         log('Conversations', 'Orchestrator', `Replied to a ${category}.`);
       } catch (error) {
         log('Conversations', 'Owner', `Reply not sent: ${error.message}.`);
