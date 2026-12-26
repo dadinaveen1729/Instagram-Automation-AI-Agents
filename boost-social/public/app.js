@@ -108,7 +108,7 @@ const views = {
     const text = el('textarea', { placeholder: 'Paste a comment or message here' });
     return [
       card(field('Add a message', text), btn('Sort and draft a reply', (b) => call('message', { text: text.value }, b)),
-        el('p', { className: 'muted', textContent: 'Comments are not pulled in automatically yet. Health questions and complaints are left for a person.' })),
+        el('p', { className: 'muted', textContent: 'Comments arrive here when you connect Zapier or Make (see HOSTING.md). Health questions and complaints are left for a person.' })),
       el('br'),
       el('div', { className: 'grid' }, data.messages.filter((m) => !m.done).map((m) => card(
         el('strong', { textContent: m.category.toUpperCase() }),

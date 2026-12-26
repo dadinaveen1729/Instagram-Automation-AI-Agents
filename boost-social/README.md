@@ -32,6 +32,6 @@ Posts it cannot safely send wait in Approvals. The kill switch stops drafting an
   are POSTed to that webhook, and your Zapier or Make flow does the actual posting. **With autopilot
   on, that happens with no approval step.**
 - Instagram, TikTok and YouTube need a photo or video link (Settings). Images and video are not generated.
-- Comments are pasted in by hand, and there are no platform analytics, market or search signals.
-- It runs while this computer and the app are on, and has no sign-in. Do not expose it to the internet.
+- Comments arrive by hand or through Zapier/Make (see HOSTING.md). There are no platform analytics, market or search signals.
+- On your own computer it has no sign-in. To run it online 24/7 with a password, see HOSTING.md.
 - The claim check is a keyword screen, not legal advice.
