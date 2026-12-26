@@ -1,18 +1,29 @@
 import { createServer } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { createStore } from './lib/store.js';
 import { createAgent } from './lib/agent.js';
-import { draftReply, hasClaude, triage } from './lib/generate.js';
+import { hasClaude } from './lib/generate.js';
 import { PLATFORMS } from './lib/platforms.js';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 if (existsSync(here('.env'))) process.loadEnvFile(here('.env'));
 
+const dataFile = () => join(process.env.DATA_DIR || here('data'), 'store.json');
+const digest = (s) => createHash('sha256').update(s).digest();
+
+// Any user name, one shared password, sent by the browser over the host's HTTPS.
+function signedIn(header = '', password) {
+  const [kind, encoded = ''] = header.split(' ');
+  const given = Buffer.from(encoded, 'base64').toString().split(':').slice(1).join(':');
+  return kind === 'Basic' && timingSafeEqual(digest(given), digest(password));
+}
+
 const FILES = { '/': ['hq.html', 'text/html'], '/app': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
 
-export function createApp(store = createStore(here('data/store.json')), agent = createAgent(store)) {
+export function createApp(store = createStore(dataFile()), agent = createAgent(store), password = process.env.APP_PASSWORD) {
   const { state, save, log } = store;
 
   const find = (list, id) => {
@@ -58,14 +69,9 @@ export function createApp(store = createStore(here('data/store.json')), agent = 
       if (b.mediaUrls) s.mediaUrls = list(b.mediaUrls).filter((u) => u.startsWith('https://'));
       state.retryAfter = 0;
     },
-    'message': async (b) => {
-      const text = String(b.text || '').trim();
-      if (!text) throw new Error('Paste the comment first');
-      const category = triage(text);
-      const reply = await draftReply(text, category, state.settings);
-      state.messages.unshift({ id: randomUUID(), text, category, reply, done: false });
-      log('Conversations', reply ? 'Orchestrator' : 'Owner', reply ? `Reply drafted for a ${category}.` : `A ${category} message needs a person.`);
-    },
+    'message': (b) => agent.receive({ text: b.text }),
+    // For Zapier or Make to call when a new comment or DM arrives.
+    'inbound': (b) => agent.receive(b),
     'message-done': (b) => { find(state.messages, b.id).done = true; },
   };
 
@@ -74,8 +80,16 @@ export function createApp(store = createStore(here('data/store.json')), agent = 
       res.writeHead(code, { 'content-type': type, 'x-content-type-options': 'nosniff' });
       res.end(type === 'application/json' ? JSON.stringify(body) : body);
     };
-    // Local-only app: refuse other host names so web pages cannot reach it through DNS tricks.
-    if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) return reply(403, { error: 'Forbidden' });
+    if (req.url === '/healthz') return reply(200, { ok: true });
+    if (password) {
+      if (!signedIn(req.headers.authorization, password)) {
+        res.setHeader('www-authenticate', 'Basic realm="Boost Social"');
+        return reply(401, { error: 'Sign in required' });
+      }
+    } else if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) {
+      // Without a password, refuse other host names so web pages cannot reach it through DNS tricks.
+      return reply(403, { error: 'Forbidden' });
+    }
     const url = new URL(req.url, 'http://localhost');
 
     if (req.method === 'GET' && Object.hasOwn(FILES, url.pathname)) {
@@ -105,7 +119,12 @@ export function createApp(store = createStore(here('data/store.json')), agent = 
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const store = createStore(here('data/store.json'));
+  const host = process.env.HOST || '127.0.0.1';
+  if (host !== '127.0.0.1' && (process.env.APP_PASSWORD || '').length < 12) {
+    console.error('Set APP_PASSWORD (at least 12 characters) before opening the app to a network.');
+    process.exit(1);
+  }
+  const store = createStore(dataFile());
   const agent = createAgent(store);
   agent.recover();
   const tick = async () => {
@@ -126,5 +145,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   setInterval(loop, 15_000);
   loop();
   const port = Number(process.env.PORT) || 4100;
-  createApp(store, agent).listen(port, '127.0.0.1', () => console.log(`Boost Social on http://localhost:${port}`));
+  createApp(store, agent).listen(port, host, () => console.log(`Boost Social on port ${port}`));
 }

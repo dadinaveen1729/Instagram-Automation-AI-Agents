@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { checkPost } from './compliance.js';
-import { draftPosts } from './generate.js';
+import { draftPosts, draftReply, hasClaude, triage } from './generate.js';
 import { publish } from './publish.js';
 import { PLATFORMS } from './platforms.js';
 
@@ -99,6 +99,33 @@ export function createAgent(store, deps = {}) {
     }
   }
 
+  // A new comment or DM: sort it, draft a reply, and send the safe ones by itself.
+  async function receive({ text, platform, commentId }) {
+    const body = String(text || '').trim();
+    if (!body) throw new Error('The message has no text');
+    if (commentId && state.messages.some((m) => m.commentId === commentId)) return;
+    const category = triage(body);
+    const message = { id: randomUUID(), text: body, category, platform, commentId, reply: '', done: false };
+    state.messages.unshift(message);
+    save();
+    message.reply = await (deps.draftReply || draftReply)(body, category, state.settings);
+    const { mode, paused, banned } = state.settings;
+    const safe = message.reply && !checkPost({ caption: message.reply }, banned).length;
+    // Only Claude's replies are sent; the stand-in template stays a draft.
+    if (safe && commentId && mode === 'auto' && !paused && isLive() && (deps.hasClaude || hasClaude)()) {
+      try {
+        await send({ type: 'reply', id: message.id, platform, commentId, caption: message.reply });
+        message.done = true;
+        log('Conversations', 'Orchestrator', `Replied to a ${category}.`);
+      } catch (error) {
+        log('Conversations', 'Owner', `Reply not sent: ${error.message}.`);
+      }
+    } else {
+      log('Conversations', message.reply ? 'Orchestrator' : 'Owner', message.reply ? `Reply drafted for a ${category}.` : `A ${category} message needs a person.`);
+    }
+    save();
+  }
+
   // Anything left mid-publish by a restart may or may not have gone out.
   function recover() {
     for (const post of state.posts.filter((p) => p.status === 'publishing')) {
@@ -108,5 +135,5 @@ export function createAgent(store, deps = {}) {
     save();
   }
 
-  return { create, autopilot, publishDue, recover, holds, slot };
+  return { create, autopilot, publishDue, receive, recover, holds, slot };
 }

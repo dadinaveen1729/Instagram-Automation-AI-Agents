@@ -84,3 +84,25 @@ test('when live, template drafts and media-less Instagram posts are held', async
   assert.equal(post.status, 'needs_review');
   assert.equal(post.flags.length, 2);
 });
+
+test('hosted app needs the password', async (t) => {
+  const server = createApp(createStore(), undefined, 'a-long-test-password');
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const basic = (p) => ({ headers: { authorization: `Basic ${Buffer.from(`me:${p}`).toString('base64')}` } });
+  assert.equal((await fetch(`${url}/api/state`)).status, 401);
+  assert.equal((await fetch(`${url}/api/state`, basic('wrong'))).status, 401);
+  assert.equal((await fetch(`${url}/api/state`, basic('a-long-test-password'))).status, 200);
+  assert.equal((await fetch(`${url}/healthz`)).status, 200);
+});
+
+test('safe comments are answered once; health questions are never answered', async () => {
+  const sent = [];
+  const agent = createAgent(createStore(), { isLive: () => true, hasClaude: () => true, draftReply: async (t, c) => (c === 'health' ? '' : 'Thanks!'), publish: async (p) => { sent.push(p); return {}; } });
+  await agent.receive({ text: 'Love it', platform: 'instagram', commentId: '1' });
+  await agent.receive({ text: 'Love it', platform: 'instagram', commentId: '1' });
+  await agent.receive({ text: 'Is it safe for asthma?', platform: 'instagram', commentId: '2' });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].type, 'reply');
+});

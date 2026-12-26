@@ -6,7 +6,7 @@ export async function publish(post, webhookUrl = process.env.PUBLISH_WEBHOOK_URL
   const res = await fetch(webhookUrl, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ id: post.id, platform: post.platform, text: fullText(post), mediaUrl: post.mediaUrl || null, scheduledAt: post.scheduledAt }),
+    body: JSON.stringify({ type: post.type || 'post', commentId: post.commentId, id: post.id, platform: post.platform, text: fullText(post), mediaUrl: post.mediaUrl || null, scheduledAt: post.scheduledAt }),
     signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`Webhook answered ${res.status}`);
