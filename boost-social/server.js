@@ -110,7 +110,7 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
         if (raw.length > 100_000) throw new Error('Request too large');
       }
       await actions[name](JSON.parse(raw || '{}'));
-      save();
+      await save();
       reply(200, { ok: true });
     } catch (error) {
       reply(400, { error: error.message });
@@ -126,7 +126,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const store = createStore(dataFile());
   const agent = createAgent(store);
-  agent.recover();
+  await agent.recover();
   const tick = async () => {
     try {
       await agent.autopilot();

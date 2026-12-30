@@ -20,10 +20,10 @@ const DEFAULTS = {
   retryAfter: 0,
 };
 
-export function createStore(file) {
+export function createStore(file, loaded) {
   let state = structuredClone(DEFAULTS);
-  if (file && existsSync(file)) {
-    const saved = JSON.parse(readFileSync(file, 'utf8'));
+  const saved = loaded || (file && existsSync(file) && JSON.parse(readFileSync(file, 'utf8')));
+  if (saved) {
     state = { ...state, ...saved, settings: { ...state.settings, ...saved.settings } };
   }
   const save = () => {

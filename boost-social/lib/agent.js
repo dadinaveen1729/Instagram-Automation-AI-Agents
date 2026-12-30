@@ -49,7 +49,7 @@ export function createAgent(store, deps = {}) {
     state.posts.push(...made);
     const held = made.filter((p) => p.status === 'needs_review').length;
     log('Publishing', 'Orchestrator', `${made.length - held} scheduled, ${held} held for a person.`);
-    save();
+    await save();
     return made;
   }
 
@@ -75,7 +75,7 @@ export function createAgent(store, deps = {}) {
     } catch (error) {
       state.retryAfter = now + HOUR;
       log('Content Engine', 'Orchestrator', `Drafting failed: ${error.message}. Trying again in an hour.`);
-      save();
+      await save();
       return 0;
     }
   }
@@ -86,7 +86,7 @@ export function createAgent(store, deps = {}) {
       // Checked for every post so the kill switch stops a batch part way.
       if (state.settings.paused || post.status !== 'scheduled') continue;
       post.status = 'publishing';
-      save();
+      await save();
       try {
         Object.assign(post, await send(post));
         log('Publishing', 'Orchestrator', `${PLATFORMS[post.platform].name}: ${post.note}`);
@@ -95,7 +95,7 @@ export function createAgent(store, deps = {}) {
         post.note = `${error.message}. Check the platform before retrying.`;
         log('Publishing', 'Owner', `${PLATFORMS[post.platform].name}: publishing failed.`);
       }
-      save();
+      await save();
     }
   }
 
@@ -107,7 +107,7 @@ export function createAgent(store, deps = {}) {
     const category = triage(body);
     const message = { id: randomUUID(), text: body, category, platform, commentId, reply: '', done: false };
     state.messages.unshift(message);
-    save();
+    await save();
     message.reply = await (deps.draftReply || draftReply)(body, category, state.settings);
     const { mode, paused, banned } = state.settings;
     const fixed = message.reply === FIXED_REPLIES[category];
@@ -125,16 +125,16 @@ export function createAgent(store, deps = {}) {
     } else {
       log('Conversations', message.reply ? 'Orchestrator' : 'Owner', message.reply ? `Reply drafted for a ${category}.` : `A ${category} message needs a person.`);
     }
-    save();
+    await save();
   }
 
   // Anything left mid-publish by a restart may or may not have gone out.
-  function recover() {
+  async function recover() {
     for (const post of state.posts.filter((p) => p.status === 'publishing')) {
       post.status = 'failed';
       post.note = 'The app stopped while sending. Check the platform before retrying.';
     }
-    save();
+    await save();
   }
 
   return { create, autopilot, publishDue, receive, recover, holds, slot };
