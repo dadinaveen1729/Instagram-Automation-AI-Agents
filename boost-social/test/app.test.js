@@ -159,6 +159,9 @@ test('password sign-in: pages go to the login screen, then a cookie lets you in'
   assert.equal((await get('/api/state', { cookie })).status, 200);
   // A design link opened before signing in is where you land afterwards.
   const asked = (await get('/design4')).headers.get('set-cookie').split(';')[0];
+  assert.equal((await get('/design2')).headers.get('location'), '/login2');
+  assert.equal((await get('/login2')).status, 200);
+  assert.match((await get('/login1')).headers.get('set-cookie'), /bs_next=\/design1/);
   assert.equal((await get('/', { cookie: `${cookie}; ${asked}` })).headers.get('location'), '/design4');
   assert.equal((await get('/', { cookie: `${cookie}; bs_next=https://elsewhere.example` })).status, 200);
 });

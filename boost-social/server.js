@@ -22,8 +22,8 @@ function signedIn(header = '', password) {
   return kind === 'Basic' && timingSafeEqual(digest(given), digest(password));
 }
 
-const OPEN_FILES = { '/logo.png': ['boost-logo.png', 'image/png'], '/logo-light.png': ['boost-logo-light.png', 'image/png'] };
-const FILES = { '/': ['sim.html', 'text/html'], '/app': ['index.html', 'text/html'], '/map': ['hq.html', 'text/html'], '/designs': ['designs.html', 'text/html'], '/design1': ['design1.html', 'text/html'], '/design2': ['design2.html', 'text/html'], '/design3': ['design3.html', 'text/html'], '/design4': ['design4.html', 'text/html'], '/air.js': ['air.js', 'text/javascript'], '/voice.mp3': ['voice.mp3', 'audio/mpeg'], '/intro.mp3': ['intro.mp3', 'audio/mpeg'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
+const OPEN_FILES = { '/air.js': ['air.js', 'text/javascript'], '/team.mp3': ['team.mp3', 'audio/mpeg'], '/logo.png': ['boost-logo.png', 'image/png'], '/logo-light.png': ['boost-logo-light.png', 'image/png'] };
+const FILES = { '/': ['sim.html', 'text/html'], '/app': ['index.html', 'text/html'], '/map': ['hq.html', 'text/html'], '/designs': ['designs.html', 'text/html'], '/design1': ['design1.html', 'text/html'], '/design2': ['design2.html', 'text/html'], '/design3': ['design3.html', 'text/html'], '/design4': ['design4.html', 'text/html'], '/voice.mp3': ['voice.mp3', 'audio/mpeg'], '/intro.mp3': ['intro.mp3', 'audio/mpeg'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
 
 export function createApp(store = createStore(dataFile()), agent = createAgent(store), password = process.env.APP_PASSWORD) {
   const { state, save, log } = store;
@@ -107,6 +107,11 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
       const [name, type] = OPEN_FILES[url.pathname];
       return reply(200, readFileSync(here(`public/${name}`)), type);
     }
+    const preview = req.method === 'GET' && /^\/login([1-4])$/.exec(url.pathname);
+    if (preview) {
+      res.setHeader('set-cookie', `bs_next=/design${preview[1]}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+      return reply(200, readFileSync(here(`public/login${preview[1]}.html`)), 'text/html');
+    }
     if (url.pathname === '/logout') {
       res.writeHead(302, { location: '/login', 'set-cookie': 'bs_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
       return res.end();
@@ -133,8 +138,9 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
       user = signedInUser(req, key);
       if (!machine && !user) {
         if (req.method !== 'GET' || url.pathname.startsWith('/api/')) return reply(401, { error: 'Sign in required' });
+        const design = /^\/design([1-4])$/.exec(url.pathname)?.[1];
         if (url.pathname !== '/' && Object.hasOwn(FILES, url.pathname)) res.setHeader('set-cookie', `bs_next=${url.pathname}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
-        res.writeHead(302, { location: '/login' });
+        res.writeHead(302, { location: design ? `/login${design}` : '/login' });
         return res.end();
       }
     } else if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) {
