@@ -22,7 +22,7 @@ function signedIn(header = '', password) {
   return kind === 'Basic' && timingSafeEqual(digest(given), digest(password));
 }
 
-const OPEN_FILES = { '/logo.png': ['boost-logo.png', 'image/png'], '/logo-light.png': ['boost-logo-light.png', 'image/png'], '/air.js': ['air.js', 'text/javascript'] };
+const OPEN_FILES = { '/logo.png': ['boost-logo.png', 'image/png'], '/logo-light.png': ['boost-logo-light.png', 'image/png'] };
 const FILES = { '/': ['sim.html', 'text/html'], '/app': ['index.html', 'text/html'], '/map': ['hq.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
 
 export function createApp(store = createStore(dataFile()), agent = createAgent(store), password = process.env.APP_PASSWORD) {

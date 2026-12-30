@@ -4,125 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Boost AI · Sign in</title>
+<link rel="icon" href="/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#07080f;--ink:#f5f6fa;--mute:#98a0b8;--red:#de1d35;--amber:#ffb057}
+@view-transition{navigation:auto}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-@view-transition{navigation:auto}
-html{background:linear-gradient(#050a1e,#11265a 60%,#3a6fb8) fixed}
-body{min-height:100vh;color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:hidden}
-main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,420px);gap:36px;align-items:center;max-width:1240px;margin:0 auto;min-height:100vh;padding:28px}
-.logo{font-size:clamp(40px,6vw,68px);font-weight:900;letter-spacing:-2px}
-.logo{display:flex;align-items:center;gap:14px}.logo img{height:clamp(40px,6vw,66px);max-width:70%;object-fit:contain}
-.logo b{background:linear-gradient(90deg,var(--red),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
-.tag{color:var(--mute);font-size:17px;margin-top:4px}
-#team{position:relative;width:100%;aspect-ratio:1.25;max-width:700px;margin:48px auto 0}
-#team svg{position:absolute;inset:0;width:100%;height:100%}
-.wire{stroke:#ffffff22;stroke-width:.35;stroke-dasharray:1.6 1.4;animation:flow 1.2s linear infinite}
-@keyframes flow{to{stroke-dashoffset:-6}}
-.node{position:absolute;width:118px;transform:translate(-50%,-50%);text-align:center;transition:transform .35s}
-.node i{display:grid;place-items:center;width:62px;height:62px;margin:0 auto 6px;border-radius:50%;font-style:normal;font-size:28px;background:#171a2b;border:2px solid var(--c);box-shadow:0 0 22px -6px var(--c);animation:bob 4s ease-in-out infinite}
-.node b{display:block;font-size:13px}.node small{color:var(--mute);font-size:11px}
-.node.on{transform:translate(-50%,-50%) scale(1.22);z-index:2}
-.node.on i{box-shadow:0 0 0 6px #ffffff14,0 0 40px var(--c)}
-@keyframes bob{50%{translate:0 -7px}}
-#core{position:absolute;left:50%;top:50%;width:140px;height:140px;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:900;font-size:19px;background:radial-gradient(circle,#2a1030,#0d0e18 70%);border:2px solid var(--red)}
-#core::before,#core::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:1px solid #de1d3566;animation:ring 2.4s ease-out infinite}
-#core::after{animation-delay:1.2s}
-@keyframes ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.45);opacity:0}}
-#say{min-height:52px;text-align:center;font-size:17px;color:#e6e8f2;max-width:560px;margin:8px auto}
-.card{background:#12141fd9;border:1px solid #2a2e44;border-radius:22px;padding:30px;backdrop-filter:blur(8px);box-shadow:0 30px 80px #0009}
-.card h1{font-size:25px}.card p{color:var(--mute);font-size:14px;margin:6px 0 20px}
-button,a.btn{display:block;width:100%;text-align:center;text-decoration:none;font:700 15px inherit;font-family:inherit;border-radius:12px;padding:13px;cursor:pointer;border:1px solid #383d58;background:#1b1e2e;color:var(--ink)}
-.primary{background:linear-gradient(90deg,var(--red),#ff5a3c)!important;border:0!important}
-input{width:100%;padding:13px;border-radius:12px;border:1px solid #383d58;background:#0c0e17;color:var(--ink);font-size:15px;margin-bottom:10px}
-.or{text-align:center;color:var(--mute);font-size:12px;margin:14px 0}
-#error{color:#ff8191;font-size:13px;margin-top:10px;min-height:18px}
-.eq{display:inline-flex;gap:3px;align-items:end;height:14px;margin-right:8px}
-.eq span{width:3px;height:4px;background:var(--amber);border-radius:2px}
-.talking .eq span{animation:eq .6s ease-in-out infinite alternate}
-.eq span:nth-child(2){animation-delay:.15s}.eq span:nth-child(3){animation-delay:.3s}.eq span:nth-child(4){animation-delay:.45s}
-@keyframes eq{to{height:14px}}
-@media (max-width:900px){main{grid-template-columns:1fr}.node{width:84px}.node i{width:46px;height:46px;font-size:21px}.node small{display:none}#core{width:96px;height:96px;font-size:14px}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,460px);background:#0f1311;color:#fff;font-family:'Open Sans',system-ui,sans-serif}
+.photo{position:relative;overflow:hidden;min-height:100vh}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.14) translate(-1.5%,-1%)}}
+.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000c,#0000 55%)}
+h1{position:absolute;left:5%;right:5%;bottom:7%;z-index:1;font:700 clamp(36px,5.6vw,84px)/1 Oswald,sans-serif;text-transform:uppercase}
+.side{display:flex;flex-direction:column;justify-content:center;gap:16px;padding:48px 44px}
+.side img{height:54px;align-self:flex-start}
+.side h2{font:600 26px Oswald,sans-serif;text-transform:uppercase;margin-top:28px}
+.side p{color:#b9c1bd;font-size:14px;line-height:1.6}
+a.btn,button{display:block;width:100%;text-align:center;text-decoration:none;font:700 15px 'Open Sans',sans-serif;border-radius:4px;padding:14px;cursor:pointer;border:0;background:#d71c35;color:#fff;transition:background .2s}
+a.btn:hover,button:hover{background:#b3142a}
+input{width:100%;padding:13px;border-radius:4px;border:1px solid #3a423e;background:#181d1a;color:#fff;font:inherit;margin-bottom:10px}
+#error{color:#ff8b98;font-size:13px;min-height:18px}
+@media (max-width:820px){body{grid-template-columns:1fr}.photo{min-height:46vh}.side{padding:28px 22px}.side h2{margin-top:6px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
-<main>
-  <section>
-    <div class="logo"><img src="/logo-light.png" alt="Boost Oxygen"><b>AI</b></div>
-    <div class="tag">Your all-in-one AI social media platform.</div>
-    <div id="team"><svg viewBox="0 0 100 80" preserveAspectRatio="none"></svg><div id="core">BOOST<br>AI</div></div>
-    <div id="say" aria-live="polite">Press “Meet the team” to hear from them.</div>
-  </section>
-  <section class="card">
-    <h1>Welcome back</h1>
-    <p>Sign in to your command center.</p>
-    <a class="btn primary" id="ms" href="/api/auth/microsoft/start" hidden>Sign in with Microsoft</a>
-    <form id="form" hidden>
-      <input id="password" type="password" autocomplete="current-password" placeholder="Team password" aria-label="Team password" required>
-      <button class="primary">Sign in</button>
-    </form>
-    <div id="error" role="alert"></div>
-    <div class="or">Turn your sound on</div>
-    <button id="meet" type="button"><span class="eq"><span></span><span></span><span></span><span></span></span><span id="meetText">Meet the team</span></button>
-  </section>
+<div class="photo">
+  <img src="https://www.boostoxygen.com/cdn/shop/files/5_2791e206-819c-4398-99e3-e1458eec811e.jpg?v=1789579545&width=1600" alt="Holding a can of Boost Oxygen above a red canyon">
+  <h1>Get back to what you love</h1>
+</div>
+<main class="side">
+  <img src="/logo-light.png" alt="Boost Oxygen">
+  <p>Your all-in-one AI social media platform.</p>
+  <h2>Sign in</h2>
+  <a class="btn" id="ms" href="/api/auth/microsoft/start" hidden>Sign in with Microsoft</a>
+  <form id="form" hidden>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Team password" aria-label="Team password" required>
+    <button>Sign in</button>
+  </form>
+  <div id="error" role="alert"></div>
+  <p>Use your Boost Oxygen work account.</p>
 </main>
-<script src="/air.js"></script>
 <script>
-const AGENTS = [
-  ['✍️','Content','drafts posts','#ff4d79',"I'm Content. I write the posts in your voice."],
-  ['🛡️','Safety','checks claims','#4fe39b',"I'm Safety. I stop medical claims before they go out."],
-  ['📅','Publisher','schedules','#41d9ef',"I'm Publisher. I plan the week, and nothing goes out without your OK."],
-  ['💬','Replies','drafts answers','#9d7bff',"I'm Replies. I draft answers to comments for you to approve."],
-  ['🎬','Studio','coming soon','#ffb057',"I'm Studio. Photos and video are what I'm learning next."],
-  ['📡','Radar','coming soon','#f7d046',"I'm Radar. Soon I'll watch what people are saying."],
-  ['🔎','Search','coming soon','#3b82f6',"I'm Search. Soon I'll track how people find us."],
-  ['📈','Results','coming soon','#2dd4bf',"I'm Results. Soon I'll tell you what worked."]];
-const team = document.getElementById('team'), say = document.getElementById('say'), meet = document.getElementById('meet');
-const nodes = AGENTS.map(([icon, name, job, color], i) => {
-  const a = (i / AGENTS.length) * 2 * Math.PI - Math.PI / 2, x = 50 + 39 * Math.cos(a), y = 40 + 31 * Math.sin(a);
-  const svg = team.querySelector('svg');
-  svg.insertAdjacentHTML('beforeend', `<line class="wire" x1="50" y1="40" x2="${x}" y2="${y}"/><circle r=".8" fill="${color}"><animateMotion dur="${2 + (i % 3) * .6}s" repeatCount="indefinite" path="M${i % 2 ? `50 40L${x} ${y}` : `${x} ${y}L50 40`}"/></circle>`);
-  const node = document.createElement('div');
-  node.className = 'node';
-  node.style.cssText = `left:${x}%;top:${y / .8}%;--c:${color}`;
-  node.innerHTML = `<i style="animation-delay:${-i * .5}s">${icon}</i><b>${name}</b><small>${job}</small>`;
-  team.append(node);
-  return node;
-});
-
-// The browser's own voice reads the introductions, one agent lighting up at a time.
-let talking = false, timer;
-const light = (i) => nodes.forEach((n, k) => n.classList.toggle('on', k === i));
-function stop() {
-  talking = false; clearTimeout(timer); window.speechSynthesis?.cancel(); light(-1);
-  meet.classList.remove('talking'); document.getElementById('meetText').textContent = 'Meet the team';
-}
-function speak(i) {
-  if (!talking) return;
-  const line = i < 0 ? "Hi, we're Boost AI. Meet your team." : AGENTS[i]?.[4];
-  if (!line) return stop();
-  light(i); say.textContent = line;
-  let done = false;
-  const next = () => { if (!done) { done = true; clearTimeout(timer); timer = setTimeout(() => speak(i + 1), 250); } };
-  if (window.speechSynthesis) {
-    const u = new SpeechSynthesisUtterance(line);
-    const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en'));
-    u.voice = voices.find((v) => /natural|neural|samantha|google us/i.test(v.name)) || voices[0] || null;
-    u.onend = next;
-    speechSynthesis.speak(u);
-  }
-  timer = setTimeout(next, 2000 + line.length * 60); // if the browser has no voice
-}
-meet.onclick = () => {
-  if (talking) return stop();
-  talking = true; meet.classList.add('talking'); document.getElementById('meetText').textContent = 'Stop';
-  speak(-1);
-};
-let idle = 0;
-setInterval(() => { if (!talking) light(idle++ % AGENTS.length); }, 1800);
-
 fetch('/api/login-mode').then((r) => r.json()).then(({ microsoft }) => {
   document.getElementById(microsoft ? 'ms' : 'form').hidden = false;
 });

@@ -1,4 +1,4 @@
-const PAGES = [['home', '🏠', 'Home'], ['create', '✍️', 'Create'], ['approvals', '✅', 'Approvals'], ['calendar', '📅', 'Calendar'], ['inbox', '💬', 'Inbox'], ['agents', '🤖', 'AI agents'], ['connections', '🔌', 'Connections'], ['settings', '⚙️', 'Settings']];
+const PAGES = [['home', '', 'Home'], ['create', '', 'Create'], ['approvals', '', 'Approvals'], ['calendar', '', 'Calendar'], ['inbox', '', 'Inbox'], ['agents', '', 'AI agents'], ['connections', '', 'Connections'], ['settings', '', 'Settings']];
 const STATUS = { needs_review: 'Needs approval', scheduled: 'Scheduled', publishing: 'Sending', sent: 'Sent', test_published: 'Test published', failed: 'Failed' };
 const OPEN = ['needs_review', 'scheduled', 'failed'];
 let data;
@@ -85,18 +85,18 @@ const count = (...statuses) => data.posts.filter((p) => statuses.includes(p.stat
 const openMessages = () => data.messages.filter((m) => !m.done);
 
 const AGENTS = [
-  ['✍️', 'Content', '#ff4d79', 'Writes posts for each platform.', 'create', 'Write a post', () => tag(data.ai, 'Writing with Claude', 'Simple drafts until a Claude key is added')],
-  ['🛡️', 'Safety', '#3ddc97', 'Stops medical claims and blocked phrases.', 'settings', 'Edit blocked phrases', () => tag(true, 'On', '')],
-  ['📅', 'Publisher', '#41d9ef', 'Schedules posts after you approve them.', 'calendar', 'Open calendar', () => tag(data.live, 'Sending posts', 'Test mode')],
-  ['💬', 'Replies', '#9d7bff', 'Sorts comments and drafts answers.', 'inbox', 'Open inbox', () => tag(true, 'On', '')],
-  ['🎬', 'Studio', '#ffb057', 'Will prepare photos and video.', 'settings', 'Add media links', () => tag(false, '', 'Not built yet')],
-  ['📡', 'Radar', '#f7d046', 'Will watch mentions and competitors.', 'connections', 'See what it needs', () => tag(false, '', 'Not built yet')],
-  ['🔎', 'Search', '#5b9bff', 'Will track how people find Boost.', 'connections', 'See what it needs', () => tag(false, '', 'Not built yet')],
-  ['📈', 'Results', '#2dd4bf', 'Will report what worked.', 'connections', 'See what it needs', () => tag(false, '', 'Not built yet')],
+  ['', 'Content', '#ff4d79', 'Writes posts for each platform.', 'create', 'Write a post', () => tag(data.ai, 'Writing with Claude', 'Simple drafts until a Claude key is added')],
+  ['', 'Safety', '#3ddc97', 'Stops medical claims and blocked phrases.', 'settings', 'Edit blocked phrases', () => tag(true, 'On', '')],
+  ['', 'Publisher', '#41d9ef', 'Schedules posts after you approve them.', 'calendar', 'Open calendar', () => tag(data.live, 'Sending posts', 'Test mode')],
+  ['', 'Replies', '#9d7bff', 'Sorts comments and drafts answers.', 'inbox', 'Open inbox', () => tag(true, 'On', '')],
+  ['', 'Studio', '#ffb057', 'Will prepare photos and video.', 'settings', 'Add media links', () => tag(false, '', 'Not built yet')],
+  ['', 'Radar', '#f7d046', 'Will watch mentions and competitors.', 'connections', 'See what it needs', () => tag(false, '', 'Not built yet')],
+  ['', 'Search', '#5b9bff', 'Will track how people find Boost.', 'connections', 'See what it needs', () => tag(false, '', 'Not built yet')],
+  ['', 'Results', '#2dd4bf', 'Will report what worked.', 'connections', 'See what it needs', () => tag(false, '', 'Not built yet')],
 ];
 const agentCards = () => el('div', { className: 'grid' }, AGENTS.map(([icon, name, color, about, page, action, status]) =>
   colored(el('a', { className: 'card agent', href: `#${page}` },
-    el('div', { className: 'row' }, el('span', { className: 'avatar', textContent: icon }), el('h3', { textContent: name }), status()),
+    el('div', { className: 'row' }, el('span', { className: 'avatar', textContent: name[0] }), el('h3', { textContent: name }), status()),
     muted(about), el('strong', { textContent: `${action} →` })), color)));
 
 function postEditor(post) {
@@ -128,13 +128,15 @@ const views = {
     const s = data.settings;
     const stats = [['Waiting for you', count('needs_review', 'failed'), 'approvals'], ['Scheduled', count('scheduled'), 'calendar'], [data.live ? 'Sent' : 'Test sent', count('sent', 'test_published'), 'calendar'], ['Open messages', openMessages().length, 'inbox']];
     return [
+      el('div', { className: 'banner' }, el('img', { src: 'https://www.boostoxygen.com/cdn/shop/files/placeholder_img_desktop.jpg?v=1792737141&width=1400', alt: '' }), el('b', { textContent: 'Get back to what you love' })),
+
       el('div', { className: 'stats' }, stats.map(([label, value, page]) => el('a', { className: 'stat', href: `#${page}` }, el('b', { textContent: value }), el('span', { textContent: label })))),
       el('div', { className: 'cols' },
         el('div', { className: 'stack' },
           card(el('h2', { textContent: 'Quick actions' }),
-            el('div', { className: 'row' }, link('✍️ Write a post', 'create', 'btn'),
-              btn('📅 Fill my week', (b) => { toast('Writing drafts…'); call('fill', {}, b, 'Week filled. Check Approvals.'); }, 'btn alt'),
-              link('✅ Review drafts', 'approvals'), el('a', { className: 'btn alt', textContent: '🛰️ AI Simulator', href: '/' })),
+            el('div', { className: 'row' }, link('Write a post', 'create', 'btn'),
+              btn('Fill my week', (b) => { toast('Writing drafts…'); call('fill', {}, b, 'Week filled. Check Approvals.'); }, 'btn alt'),
+              link('Review drafts', 'approvals'), el('a', { className: 'btn alt', textContent: 'AI Simulator', href: '/' })),
             muted(s.autopilot ? 'Autopilot is on: it writes drafts for empty days once a day.' : 'Autopilot is off. Turn it on at the top to fill your week.')),
           agentCards()),
         card(el('h2', { textContent: 'Activity' }),
