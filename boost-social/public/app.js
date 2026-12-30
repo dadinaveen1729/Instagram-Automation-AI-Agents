@@ -134,7 +134,7 @@ const views = {
           card(el('h2', { textContent: 'Quick actions' }),
             el('div', { className: 'row' }, link('✍️ Write a post', 'create', 'btn'),
               btn('📅 Fill my week', (b) => { toast('Writing drafts…'); call('fill', {}, b, 'Week filled. Check Approvals.'); }, 'btn alt'),
-              link('✅ Review drafts', 'approvals'), el('a', { className: 'btn alt', textContent: '🎬 Presentation', href: '/presentation' })),
+              link('✅ Review drafts', 'approvals'), el('a', { className: 'btn alt', textContent: '🛰️ AI Simulator', href: '/' })),
             muted(s.autopilot ? 'Autopilot is on: it writes drafts for empty days once a day.' : 'Autopilot is off. Turn it on at the top to fill your week.')),
           agentCards()),
         card(el('h2', { textContent: 'Activity' }),

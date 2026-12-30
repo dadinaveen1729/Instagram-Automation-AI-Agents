@@ -112,7 +112,7 @@ body.paused .tag{background:#555a6b;color:#ddd}
   <button id="b3d" aria-pressed="true">3D</button>
   <button id="bPause" aria-pressed="false">Pause</button>
   <button id="bLive" aria-pressed="false" hidden>Live data</button>
-  <a id="bApp" href="/">← Back to app</a>
+  <a id="bApp" href="/app">← Dashboard</a>
 </nav>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
@@ -311,7 +311,7 @@ $$('[data-tool]').forEach(b => b.onclick = async e => {
     if (!live) return setPaused(!paused);
     await fetch('api/kill', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({paused:!paused})});
     setPaused(!paused);
-  } else location.href = '/' + ({Approvals: '#approvals', Alerts: '#inbox', Access: '#connections'}[b.dataset.tool] || '#home');
+  } else location.href = '/app' + ({Approvals: '#approvals', Alerts: '#inbox', Access: '#connections'}[b.dataset.tool] || '#home');
 });
 readState().then(d => { $('#bLive').hidden = false; setInterval(async () => { if (live) try { showLive(await readState()); } catch { $('#mode').textContent = 'LIVE DATA: the app stopped answering'; } }, 2500); }).catch(() => {});
 
