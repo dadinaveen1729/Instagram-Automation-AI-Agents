@@ -7,7 +7,7 @@ import { createStore } from './lib/store.js';
 import { createAgent } from './lib/agent.js';
 import { hasClaude } from './lib/generate.js';
 import { PLATFORMS } from './lib/platforms.js';
-import { microsoftConfig, microsoftRoutes, signedInUser } from './lib/auth.js';
+import { microsoftConfig, microsoftRoutes, sessionCookie, signedInUser } from './lib/auth.js';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 if (existsSync(here('.env'))) process.loadEnvFile(here('.env'));
@@ -85,19 +85,27 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
     if (req.url === '/healthz') return reply(200, { ok: true });
     const url = new URL(req.url, 'http://localhost');
     const ms = microsoftConfig();
-    if (ms) {
-      if (await microsoftRoutes(req, res, url, ms)) return;
-      // Zapier and Make cannot sign in with Microsoft, so incoming comments keep the password.
-      const machine = url.pathname === '/api/inbound' && password && signedIn(req.headers.authorization, password);
-      if (!machine && !signedInUser(req, ms)) {
-        if (req.method !== 'GET' || url.pathname.startsWith('/api/')) return reply(401, { error: 'Sign in required' });
-        res.writeHead(302, { location: '/api/auth/microsoft/start' });
-        return res.end();
+    if (ms || password) {
+      const key = ms?.key || process.env.SESSION_SECRET || digest(`session:${password}`).toString('hex');
+      if (req.method === 'GET' && url.pathname === '/login') return reply(200, readFileSync(here('public/login.html')), 'text/html');
+      if (url.pathname === '/api/login-mode') return reply(200, { microsoft: Boolean(ms) });
+      if (ms && await microsoftRoutes(req, res, url, ms)) return;
+      if (!ms && req.method === 'POST' && url.pathname === '/api/login') {
+        await new Promise((r) => setTimeout(r, 500)); // slows down guessing
+        let raw = '';
+        for await (const chunk of req) if ((raw += chunk).length > 2000) break;
+        let given = '';
+        try { given = String(JSON.parse(raw).password || ''); } catch {}
+        if (!timingSafeEqual(digest(given), digest(password))) return reply(401, { error: 'Wrong password' });
+        res.setHeader('set-cookie', sessionCookie('team', key));
+        return reply(200, { ok: true });
       }
-    } else if (password) {
-      if (!signedIn(req.headers.authorization, password)) {
-        res.setHeader('www-authenticate', 'Basic realm="Boost Social"');
-        return reply(401, { error: 'Sign in required' });
+      // Scripts, Zapier and Make send the password. Once Microsoft is on, only incoming comments may.
+      const machine = (!ms || url.pathname === '/api/inbound') && password && signedIn(req.headers.authorization, password);
+      if (!machine && !signedInUser(req, key)) {
+        if (req.method !== 'GET' || url.pathname.startsWith('/api/')) return reply(401, { error: 'Sign in required' });
+        res.writeHead(302, { location: '/login' });
+        return res.end();
       }
     } else if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) {
       // Without a password, refuse other host names so web pages cannot reach it through DNS tricks.
@@ -157,5 +165,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   setInterval(loop, 15_000);
   loop();
   const port = Number(process.env.PORT) || 4100;
-  createApp(store, agent).listen(port, host, () => console.log(`Boost Social on port ${port}`));
+  createApp(store, agent).listen(port, host, () => console.log(`Boost AI on port ${port}`));
 }

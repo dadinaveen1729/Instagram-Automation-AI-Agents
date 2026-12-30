@@ -26,7 +26,9 @@ function showError(message) {
 }
 
 async function load() {
-  data = await (await fetch('/api/state')).json();
+  const answer = await fetch('/api/state');
+  if (answer.status === 401) return location.assign('/login');
+  data = await answer.json();
   render();
 }
 

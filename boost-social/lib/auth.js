@@ -29,7 +29,9 @@ export function read(token, key, now = Date.now()) {
 const cookies = (req) => Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')));
 const cookie = (name, value, seconds) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${seconds}`;
 
-export const signedInUser = (req, ms) => read(cookies(req).bs_session, ms.key)?.email || null;
+export const signedInUser = (req, key) => read(cookies(req).bs_session, key)?.email || null;
+
+export const sessionCookie = (email, key) => cookie('bs_session', sign({ email, exp: Date.now() + DAY_HALF }, key), DAY_HALF / 1000);
 
 // Handles the two sign-in addresses. Returns false for every other path.
 export async function microsoftRoutes(req, res, url, ms, fetcher = fetch) {
@@ -58,6 +60,6 @@ export async function microsoftRoutes(req, res, url, ms, fetcher = fetch) {
   const me = await fetcher('https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName', { headers: { authorization: `Bearer ${token.access_token}` } }).then((r) => r.json());
   const email = String(me.userPrincipalName || '').toLowerCase();
   if (!email.endsWith(`@${ms.domain}`)) { refuse(`Only ${ms.domain} accounts can sign in.`); return true; }
-  go('/app', cookie('bs_session', sign({ email, exp: Date.now() + DAY_HALF }, ms.key), DAY_HALF / 1000));
+  go('/', sessionCookie(email, ms.key));
   return true;
 }

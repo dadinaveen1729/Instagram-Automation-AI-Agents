@@ -142,3 +142,19 @@ test('Microsoft sign-in lets in company accounts only', async () => {
     assert.equal(out.code, status);
   }
 });
+
+test('password sign-in: pages go to the login screen, then a cookie lets you in', async (t) => {
+  const store = createStore();
+  const server = createApp(store, createAgent(store), 'long-test-password');
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = (path, headers = {}) => fetch(base + path, { headers, redirect: 'manual' });
+  assert.equal((await get('/')).headers.get('location'), '/login');
+  assert.equal((await get('/login')).status, 200);
+  assert.equal((await get('/api/state')).status, 401);
+  const login = (password) => fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password }) });
+  assert.equal((await login('nope')).status, 401);
+  const cookie = (await login('long-test-password')).headers.get('set-cookie').split(';')[0];
+  assert.equal((await get('/api/state', { cookie })).status, 200);
+});
