@@ -67,9 +67,10 @@ h2{font:800 12px Sora,sans-serif;letter-spacing:1px;color:var(--ice)}
 @media (max-width:600px){.agent{width:72px;height:72px;margin:-36px 0 0 -36px}.agent i{font-size:21px}.agent b{font-size:9.5px}.agent small,.say{display:none}#can{height:250px}#stage{height:540px}.pf{width:40px;height:40px;font-size:12px}.camp{font-size:8.5px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<style>@media (max-width:600px){header{row-gap:8px}header .btn[href="/map"],header #full,header #fs{display:none}header .btn{padding:8px 12px;font-size:13px}}</style>
 </head>
 <body>
-<div style="position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99;display:flex;gap:4px;padding:4px;border-radius:99px;background:#000c;font:700 12px system-ui,sans-serif;white-space:nowrap"><a href="/design1" style="color:#fff;text-decoration:none;padding:6px 12px;border-radius:99px;background:transparent">Design 1</a><a href="/design2" style="color:#fff;text-decoration:none;padding:6px 12px;border-radius:99px;background:#d71c35">Design 2</a><a href="/design3" style="color:#fff;text-decoration:none;padding:6px 12px;border-radius:99px;background:transparent">Design 3</a><a href="/designs" style="color:#bbb;text-decoration:none;padding:6px 10px">All</a></div>
+<div class="pick"><a href="/design1"><span>Design </span>1</a><a href="/design2" class=on><span>Design </span>2</a><a href="/design3"><span>Design </span>3</a><a href="/design4"><span>Design </span>4</a><a href="/designs">All</a></div><style>.pick{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99;display:flex;gap:4px;padding:4px;border-radius:99px;background:#000d;font:700 12px system-ui,sans-serif;white-space:nowrap}.pick a{color:#fff;text-decoration:none;padding:6px 12px;border-radius:99px}.pick a.on{background:#d71c35}@media (max-width:600px){.pick span{display:none}.pick a{padding:8px 14px}}</style>
 <header style="margin-top:34px">
   <div class="brand"><img src="/logo-light.png" alt="Boost Oxygen"><small>Your all-in-one AI social media platform</small></div>
   <span class="badge live">24/7 ONLINE · <span id="clock"></span></span>
@@ -257,5 +258,7 @@ fetch('/api/state').then((r) => (r.ok ? r.json() : null)).then((d) => {
   if (waiting) { $('real').hidden = false; $('real').textContent = `${waiting} real drafts to approve →`; }
 }).catch(() => {});
 </script>
+<div class="by">Designed and developed by Naveen Dadi at Boost Oxygen</div>
+<style>.by{position:fixed;top:14px;right:14px;z-index:98;font:600 11px system-ui,sans-serif;color:#fff;background:#0008;padding:4px 10px;border-radius:99px}@media (max-width:1100px){.by{position:relative;top:0;right:0;border-radius:0;text-align:center;padding:14px;background:#000a}}</style>
 </body>
 </html>
