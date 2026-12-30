@@ -11,6 +11,9 @@ export default async function handler(req, res) {
     res.writeHead(code, { 'content-type': 'application/json' });
     res.end(JSON.stringify(body));
   };
+  // vercel.json sends every path here; put the asked-for path back.
+  const path = new URL(req.url, 'http://localhost').searchParams.get('__path');
+  if (path !== null) req.url = `/${path}`;
   try {
     // Without a password the app must not be open to the internet.
     if ((process.env.APP_PASSWORD || '').length < 12) return send(503, { error: 'Set APP_PASSWORD' });
