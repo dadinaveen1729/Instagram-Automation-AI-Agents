@@ -23,7 +23,7 @@ function signedIn(header = '', password) {
 }
 
 const OPEN_FILES = { '/logo.png': ['boost-logo.png', 'image/png'], '/logo-light.png': ['boost-logo-light.png', 'image/png'] };
-const FILES = { '/': ['sim.html', 'text/html'], '/app': ['index.html', 'text/html'], '/map': ['hq.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
+const FILES = { '/': ['sim.html', 'text/html'], '/app': ['index.html', 'text/html'], '/map': ['hq.html', 'text/html'], '/designs': ['designs.html', 'text/html'], '/design1': ['design1.html', 'text/html'], '/design2': ['design2.html', 'text/html'], '/design3': ['design3.html', 'text/html'], '/air.js': ['air.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
 
 export function createApp(store = createStore(dataFile()), agent = createAgent(store), password = process.env.APP_PASSWORD) {
   const { state, save, log } = store;

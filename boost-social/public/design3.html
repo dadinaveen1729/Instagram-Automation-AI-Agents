@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boost AI · Your social media platform</title>
+<link rel="icon" href="/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+@view-transition{navigation:auto}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:#0c0f0d;color:#fff;font-family:'Open Sans',system-ui,sans-serif;overflow-x:hidden}
+#film{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.shade{position:fixed;inset:0;z-index:1;background:linear-gradient(90deg,#000b 0,#0005 45%,#0002 70%,#0007),linear-gradient(0deg,#000e 0,#0000 48%,#0006)}
+main{position:relative;z-index:2;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:20px;padding:22px 3.2vw}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand img{height:46px;display:block}.brand small{display:block;font-size:12px;font-weight:600;opacity:.85;margin-top:4px}
+nav{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.btn{font:600 14px 'Open Sans',sans-serif;color:#fff;background:#ffffff1f;border:1px solid #ffffff55;border-radius:4px;padding:10px 16px;cursor:pointer;text-decoration:none;backdrop-filter:blur(8px);transition:background .2s}
+.btn:hover{background:#ffffff38}.btn.main{background:#d71c35;border-color:#d71c35}
+.middle{display:grid;grid-template-columns:minmax(0,1fr) 310px;align-items:end;gap:30px}
+h1{font:700 clamp(44px,min(7.4vw,12vh),112px)/.98 Oswald,sans-serif;text-transform:uppercase;max-width:9.5em}
+h1 span{display:inline-block;animation:up .9s cubic-bezier(.2,.9,.2,1) both}
+@keyframes up{from{opacity:0;transform:translateY(.6em)}}
+.sub{font-size:clamp(15px,1.4vw,19px);max-width:31em;margin-top:16px;line-height:1.55}
+.now{margin-top:22px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.now i{width:9px;height:9px;border-radius:50%;background:#46d07f;animation:beat 1.4s infinite}
+@keyframes beat{50%{opacity:.25}}
+.post{width:310px;background:#fff;color:#14181a;border-radius:14px;overflow:hidden;box-shadow:0 30px 70px #000a}
+.ph{display:flex;align-items:center;gap:9px;padding:10px 12px;font-size:13px;font-weight:700}
+.ph img{width:30px;height:30px;border-radius:50%;object-fit:contain;border:1px solid #ddd;padding:2px}
+#state{margin-left:auto;font-size:11px;font-weight:700;border-radius:99px;padding:3px 10px;background:#eef0f1;transition:.3s}
+#state.ok{background:#ffe7b3}
+.shot{height:clamp(180px,32vh,300px);overflow:hidden;position:relative;background:#ddd}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:push 11s ease-out both}
+.shot img.in{animation:show .8s ease both,push 11s ease-out both}
+@keyframes push{from{transform:scale(1.12)}to{transform:scale(1)}}
+@keyframes show{from{opacity:0}}
+.cap{padding:10px 12px 14px;font-size:13px;line-height:1.5;min-height:76px}
+.desk h2{font:600 15px Oswald,sans-serif;text-transform:uppercase;margin-bottom:10px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.desk h2 small{font:400 12px 'Open Sans',sans-serif;text-transform:none;opacity:.75}
+.desk h2 a{margin-left:auto;font:700 13px 'Open Sans',sans-serif;color:#ffd27d;text-transform:none}
+#rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(180px,1fr);gap:12px;overflow-x:auto;padding-bottom:4px}
+.card{position:relative;height:150px;border-radius:8px;overflow:hidden;border:2px solid transparent;background:#222;cursor:pointer;color:#fff;text-align:left;padding:0;transition:transform .35s,border-color .35s}
+.card:hover{transform:translateY(-6px)}.card.on{border-color:#fff;transform:translateY(-6px)}
+.card img{width:100%;height:100%;object-fit:cover;transition:transform .8s}.card:hover img{transform:scale(1.08)}
+.card span{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;background:linear-gradient(#0000,#000d);font:600 13px 'Open Sans',sans-serif}
+.card em{display:block;font-style:normal;font-size:11px;font-weight:700;color:#ffd27d}
+@media (max-width:860px){.middle{grid-template-columns:minmax(0,1fr)}.post{width:100%;max-width:360px}nav{margin-left:0}.shade{background:#0009}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<video id="film" poster="https://www.boostoxygen.com/cdn/shop/files/placeholder_img_desktop.jpg?v=1792737141&width=1600" src="https://www.boostoxygen.com/cdn/shop/videos/c/vp/e61c8383d4e1417db64b4a0b533d8885/e61c8383d4e1417db64b4a0b533d8885.HD-1080p-4.8Mbps-86206492.mp4" autoplay muted loop playsinline></video>
+<div class="shade"></div>
+<div style="position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99;display:flex;gap:4px;padding:4px;border-radius:99px;background:#000c;font:700 12px system-ui,sans-serif;white-space:nowrap"><a href="/design1" style="color:#fff;text-decoration:none;padding:6px 12px;border-radius:99px;background:transparent">Design 1</a><a href="/design2" style="color:#fff;text-decoration:none;padding:6px 12px;border-radius:99px;background:transparent">Design 2</a><a href="/design3" style="color:#fff;text-decoration:none;padding:6px 12px;border-radius:99px;background:#d71c35">Design 3</a><a href="/designs" style="color:#bbb;text-decoration:none;padding:6px 10px">All</a></div>
+<main style="padding-top:52px">
+  <header>
+    <div class="brand"><img src="/logo-light.png" alt="Boost Oxygen"><small>Your all-in-one AI social media platform</small></div>
+    <nav>
+      <button class="btn" id="sound" type="button" aria-pressed="false">Sound on</button>
+      <button class="btn" id="pause" type="button" aria-pressed="false">Pause</button>
+      <button class="btn" id="full" type="button">Full screen</button>
+      <a class="btn main" href="/app">Open dashboard</a>
+    </nav>
+  </header>
+  <section class="middle">
+    <div>
+      <h1 id="title"></h1>
+      <p class="sub">Your social media team picks the photo, writes the post, checks it and lines it up. You give the final yes.</p>
+      <div class="now" role="status"><i></i><span id="doing"></span></div>
+    </div>
+    <article class="post">
+      <div class="ph"><img src="/logo.png" alt="">boostoxygen<span id="state"></span></div>
+      <div class="shot" id="shot"></div>
+      <div class="cap" id="caption"></div>
+    </article>
+  </section>
+  <section class="desk">
+    <h2>On the desk today <small>A preview of the team at work. Nothing here gets posted.</small><a id="real" href="/app#approvals" hidden></a></h2>
+    <div id="rail"></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const CDN = 'https://www.boostoxygen.com/cdn/shop';
+const src = (file, width) => `${CDN}/files/${file}${file.includes('?') ? '&' : '?'}width=${width}`;
+const POSTS = [
+  ['Group hike', '6_b99fcd48-c2b2-460e-a51f-555a91ef76c6.jpg?v=1789579618', 'Five people, one trail, zero agreement on who picked the route. Tag your hiking crew.'],
+  ['Canyon view', '5_2791e206-819c-4398-99e3-e1458eec811e.jpg?v=1789579545', 'Found the spot. Sat down. Did not move for a while. Where is your favourite lookout?'],
+  ['Trail stop', 'Large-Natural-Lifestyle-1.jpg?v=1777402173', 'Halfway up and the view already paid for it. What is in your pack this weekend?'],
+  ['Snow day', 'RobColorado.png?v=1784574810', 'Colorado showing off again. Drop a photo of your own mountain morning.'],
+  ['Mountain walk', 'HikerRevive.png?v=1782241985', 'Clear sky, long path, nowhere else to be. Who are you bringing next time?'],
+  ['Game day', '2.png?v=1790799169', 'Skates on, mask up. Good luck to everyone playing this weekend.']];
+const STAGES = [['Writing', 'The writer is putting words to the photo.'], ['Checking', 'The checker is reading it for health claims.'], ['Waiting for your OK', 'Ready. It waits here until you approve it.']];
+const stage = POSTS.map((_, i) => (i < 2 ? 2 : i < 3 ? 1 : 0));
+let current = -1, paused = false, typing, step = 0;
+
+$('title').append(...'Get back to what you love'.split(' ').flatMap((word, i) => {
+  const s = document.createElement('span'); s.textContent = word; s.style.animationDelay = `${i * .09}s`; return [s, ' '];
+}));
+const cards = POSTS.map(([name, file], i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'card';
+  b.innerHTML = '<img alt=""><span><em></em></span>';
+  b.querySelector('img').src = src(file, 500);
+  b.querySelector('span').append(name);
+  b.onclick = () => { step = 0; show(i); };
+  $('rail').append(b);
+  return b;
+});
+function paint() {
+  cards.forEach((c, i) => { c.querySelector('em').textContent = STAGES[stage[i]][0]; c.classList.toggle('on', i === current); });
+  $('state').textContent = STAGES[stage[current]][0];
+  $('state').classList.toggle('ok', stage[current] === 2);
+  $('doing').textContent = `${POSTS[current][0]}: ${STAGES[stage[current]][1]}`;
+}
+function show(i) {
+  current = i;
+  const [name, file, caption] = POSTS[i];
+  const img = new Image();
+  img.className = 'in'; img.alt = name; img.src = src(file, 700);
+  $('shot').append(img);
+  while ($('shot').children.length > 2) $('shot').firstChild.remove();
+  clearInterval(typing);
+  $('caption').textContent = '';
+  if (stage[i] === 0) {
+    let n = 0;
+    typing = setInterval(() => { if (paused) return; $('caption').textContent = caption.slice(0, ++n); if (n >= caption.length) clearInterval(typing); }, 32);
+  } else $('caption').textContent = caption;
+  paint();
+  // Slide the row sideways only; the page itself stays put.
+  $('rail').scrollTo({ left: cards[i].offsetLeft - cards[0].offsetLeft - 40, behavior: 'smooth' });
+}
+// Each photo is written, checked and left waiting for approval; then the next one comes up.
+show(2);
+setInterval(() => {
+  if (paused || document.hidden) return;
+  step++;
+  if (step % 2 === 0 && stage[current] < 2) { stage[current]++; paint(); }
+  if (step >= 7) {
+    step = 0;
+    const next = (current + 1) % POSTS.length;
+    stage[next] = 0;
+    show(next);
+  }
+}, 1600);
+
+const film = $('film');
+$('sound').onclick = () => { film.muted = !film.muted; $('sound').textContent = film.muted ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', !film.muted); };
+$('pause').onclick = () => {
+  paused = !paused;
+  if (paused) film.pause(); else film.play().catch(() => {});
+  $('pause').textContent = paused ? 'Play' : 'Pause'; $('pause').setAttribute('aria-pressed', paused);
+};
+$('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+
+fetch('/api/state').then((r) => (r.ok ? r.json() : null)).then((d) => {
+  const waiting = d?.posts.filter((p) => p.status === 'needs_review').length;
+  if (waiting) { $('real').hidden = false; $('real').textContent = `${waiting} real drafts need your OK →`; }
+}).catch(() => {});
+</script>
+</body>
+</html>
