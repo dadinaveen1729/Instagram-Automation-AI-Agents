@@ -22,7 +22,7 @@ function signedIn(header = '', password) {
   return kind === 'Basic' && timingSafeEqual(digest(given), digest(password));
 }
 
-const LOGOS = { '/logo.png': 'boost-logo.png', '/logo-light.png': 'boost-logo-light.png' };
+const OPEN_FILES = { '/logo.png': ['boost-logo.png', 'image/png'], '/logo-light.png': ['boost-logo-light.png', 'image/png'], '/air.js': ['air.js', 'text/javascript'] };
 const FILES = { '/': ['sim.html', 'text/html'], '/app': ['index.html', 'text/html'], '/map': ['hq.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
 
 export function createApp(store = createStore(dataFile()), agent = createAgent(store), password = process.env.APP_PASSWORD) {
@@ -102,8 +102,11 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
     };
     if (req.url === '/healthz') return reply(200, { ok: true });
     const url = new URL(req.url, 'http://localhost');
-    // The sign-in page shows the logo, so these are open.
-    if (req.method === 'GET' && Object.hasOwn(LOGOS, url.pathname)) return reply(200, readFileSync(here(`public/${LOGOS[url.pathname]}`)), 'image/png');
+    // The sign-in page uses these, so they are open.
+    if (req.method === 'GET' && Object.hasOwn(OPEN_FILES, url.pathname)) {
+      const [name, type] = OPEN_FILES[url.pathname];
+      return reply(200, readFileSync(here(`public/${name}`)), type);
+    }
     if (url.pathname === '/logout') {
       res.writeHead(302, { location: '/login', 'set-cookie': 'bs_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
       return res.end();

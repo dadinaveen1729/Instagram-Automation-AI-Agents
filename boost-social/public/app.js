@@ -254,11 +254,18 @@ function render() {
     toggle('Autopilot', s.autopilot, (on, b) => call('settings', { autopilot: on }, b, on ? 'Autopilot on' : 'Autopilot off')),
     toggle('Agents running', !s.paused, (on, b) => call('kill', { paused: !on }, b, on ? 'Agents running' : 'All stopped')));
   $('user').textContent = data.user?.includes('@') ? data.user : '';
-  $('view').className = 'stack';
+  $('view').classList.add('stack');
   $('view').replaceChildren(...views[page]().filter(Boolean));
 }
 
-addEventListener('hashchange', () => { showError(''); document.body.classList.remove('open'); if (data) render(); scrollTo(0, 0); });
+// Screens change with a bubble wipe, and their cards float up into place.
+function turnPage() {
+  const show = () => { if (data) render(); $('view').classList.add('entering'); scrollTo(0, 0); };
+  clearTimeout(turnPage.timer);
+  turnPage.timer = setTimeout(() => $('view').classList.remove('entering'), 1200);
+  if (document.startViewTransition) document.startViewTransition(show); else show();
+}
+addEventListener('hashchange', () => { showError(''); document.body.classList.remove('open'); turnPage(); });
 $('menu').onclick = () => document.body.classList.toggle('open');
 $('shade').onclick = () => document.body.classList.remove('open');
 $('theme').onclick = () => {

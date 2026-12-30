@@ -8,7 +8,9 @@
 :root{color-scheme:dark;--bg:#07080f;--ink:#f5f6fa;--mute:#98a0b8;--red:#de1d35;--amber:#ffb057}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-body{min-height:100vh;background:radial-gradient(1200px 700px at 70% 10%,#1b1440 0,transparent 60%),radial-gradient(900px 600px at 10% 90%,#3a0d18 0,transparent 60%),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:hidden}
+@view-transition{navigation:auto}
+html{background:linear-gradient(#050a1e,#11265a 60%,#3a6fb8) fixed}
+body{min-height:100vh;color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:hidden}
 main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,420px);gap:36px;align-items:center;max-width:1240px;margin:0 auto;min-height:100vh;padding:28px}
 .logo{font-size:clamp(40px,6vw,68px);font-weight:900;letter-spacing:-2px}
 .logo{display:flex;align-items:center;gap:14px}.logo img{height:clamp(40px,6vw,66px);max-width:70%;object-fit:contain}
@@ -49,7 +51,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #383d58;backgr
 <main>
   <section>
     <div class="logo"><img src="/logo-light.png" alt="Boost Oxygen"><b>AI</b></div>
-    <div class="tag">Your social media team, working for Boost Oxygen.</div>
+    <div class="tag">Your all-in-one AI social media platform.</div>
     <div id="team"><svg viewBox="0 0 100 80" preserveAspectRatio="none"></svg><div id="core">BOOST<br>AI</div></div>
     <div id="say" aria-live="polite">Press “Meet the team” to hear from them.</div>
   </section>
@@ -66,6 +68,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #383d58;backgr
     <button id="meet" type="button"><span class="eq"><span></span><span></span><span></span><span></span></span><span id="meetText">Meet the team</span></button>
   </section>
 </main>
+<script src="/air.js"></script>
 <script>
 const AGENTS = [
   ['✍️','Content','drafts posts','#ff4d79',"I'm Content. I write the posts in your voice."],
