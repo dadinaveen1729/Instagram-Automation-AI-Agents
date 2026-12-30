@@ -1,13 +1,19 @@
-import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import { BlobNotFoundError, BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
 import { createStore } from './store.js';
 
 const PATH = 'boost-social/store.json';
 
 // The same store, kept in a private Vercel Blob because a function has no lasting disk.
 export async function createBlobStore() {
-  const found = await get(PATH, { access: 'private', useCache: false });
+  // The version tag comes from head(): the one on a download can be altered in transit.
+  // It is read first, so a change between the two calls makes the next write fail safely.
+  const info = await head(PATH).catch((error) => {
+    if (error instanceof BlobNotFoundError) return null;
+    throw error;
+  });
+  const found = info && await get(PATH, { access: 'private', useCache: false });
   const store = createStore(null, found && JSON.parse(await new Response(found.stream).text()));
-  let etag = found?.blob.etag;
+  let etag = info?.etag;
   // A write based on an old copy is refused, so two runs cannot publish the same post.
   let queue = Promise.resolve();
   const save = () => (queue = queue.then(async () => {
