@@ -6,6 +6,7 @@ import { checkPost } from '../lib/compliance.js';
 import { triage, draftReply, FIXED_REPLIES } from '../lib/generate.js';
 import { publish } from '../lib/publish.js';
 import { createApp } from '../server.js';
+import { microsoftConfig, microsoftRoutes, read, sign } from '../lib/auth.js';
 
 const fake = (caption) => ({
   draftPosts: async (topic, platforms) => ({ source: 'test', posts: platforms.map((platform) => ({ platform, caption, hashtags: [], visualIdea: '', videoScript: '' })) }),
@@ -126,4 +127,18 @@ test('by default nothing goes out until a person approves it', async () => {
   await agent.sendReply(message.id, message.reply);
   await assert.rejects(agent.sendReply(message.id, message.reply), /already handled/);
   assert.equal(sent.length, 1);
+});
+
+test('Microsoft sign-in lets in company accounts only', async () => {
+  const ms = microsoftConfig({ MS_CLIENT_ID: 'id', MS_CLIENT_SECRET: 's', MS_TENANT: 't', SESSION_SECRET: 'k' });
+  assert.equal(microsoftConfig({ MS_CLIENT_ID: 'id', MS_CLIENT_SECRET: 's', MS_TENANT: 'common', SESSION_SECRET: 'k' }), null);
+  assert.equal(read(sign({ email: 'a', exp: Date.now() + 1000 }, 'other'), 'k'), null);
+  for (const [email, status] of [['sam@boostoxygen.com', 302], ['sam@example.com', 403]]) {
+    const out = {};
+    const res = { writeHead: (code, headers) => Object.assign(out, { code, headers }), end: () => {} };
+    const fetcher = async (address) => ({ json: async () => (address.includes('token') ? { access_token: 'x' } : { userPrincipalName: email }) });
+    const url = new URL('http://x/api/auth/microsoft/callback?code=c&state=n');
+    await microsoftRoutes({ headers: { host: 'app', cookie: 'bs_state=n' } }, res, url, ms, fetcher);
+    assert.equal(out.code, status);
+  }
 });

@@ -12,8 +12,12 @@ export default async function handler(req, res) {
     res.end(JSON.stringify(body));
   };
   // vercel.json sends every path here; put the asked-for path back.
-  const path = new URL(req.url, 'http://localhost').searchParams.get('__path');
-  if (path !== null) req.url = `/${path}`;
+  const asked = new URL(req.url, 'http://localhost');
+  const path = asked.searchParams.get('__path');
+  if (path !== null) {
+    asked.searchParams.delete('__path');
+    req.url = `/${path}${asked.search}`;
+  }
   try {
     // Without a password the app must not be open to the internet.
     if ((process.env.APP_PASSWORD || '').length < 12) return send(503, { error: 'Set APP_PASSWORD' });

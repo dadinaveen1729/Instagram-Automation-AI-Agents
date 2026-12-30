@@ -7,6 +7,7 @@ import { createStore } from './lib/store.js';
 import { createAgent } from './lib/agent.js';
 import { hasClaude } from './lib/generate.js';
 import { PLATFORMS } from './lib/platforms.js';
+import { microsoftConfig, microsoftRoutes, signedInUser } from './lib/auth.js';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 if (existsSync(here('.env'))) process.loadEnvFile(here('.env'));
@@ -82,7 +83,18 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
       res.end(type === 'application/json' ? JSON.stringify(body) : body);
     };
     if (req.url === '/healthz') return reply(200, { ok: true });
-    if (password) {
+    const url = new URL(req.url, 'http://localhost');
+    const ms = microsoftConfig();
+    if (ms) {
+      if (await microsoftRoutes(req, res, url, ms)) return;
+      // Zapier and Make cannot sign in with Microsoft, so incoming comments keep the password.
+      const machine = url.pathname === '/api/inbound' && password && signedIn(req.headers.authorization, password);
+      if (!machine && !signedInUser(req, ms)) {
+        if (req.method !== 'GET' || url.pathname.startsWith('/api/')) return reply(401, { error: 'Sign in required' });
+        res.writeHead(302, { location: '/api/auth/microsoft/start' });
+        return res.end();
+      }
+    } else if (password) {
       if (!signedIn(req.headers.authorization, password)) {
         res.setHeader('www-authenticate', 'Basic realm="Boost Social"');
         return reply(401, { error: 'Sign in required' });
@@ -91,7 +103,6 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
       // Without a password, refuse other host names so web pages cannot reach it through DNS tricks.
       return reply(403, { error: 'Forbidden' });
     }
-    const url = new URL(req.url, 'http://localhost');
 
     if (req.method === 'GET' && Object.hasOwn(FILES, url.pathname)) {
       const [name, type] = FILES[url.pathname];
