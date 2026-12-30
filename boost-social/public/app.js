@@ -108,13 +108,17 @@ const views = {
     const text = el('textarea', { placeholder: 'Paste a comment or message here' });
     return [
       card(field('Add a message', text), btn('Sort and draft a reply', (b) => call('message', { text: text.value }, b)),
-        el('p', { className: 'muted', textContent: 'Comments arrive here when you connect Zapier or Make (see HOSTING.md). Health questions and complaints get a fixed reply; emergencies also stay open for you.' })),
+        el('p', { className: 'muted', textContent: 'Comments arrive here when you connect Zapier or Make (see HOSTING.md). Replies are drafted for you to approve. Health questions, complaints and emergencies use fixed wording.' })),
       el('br'),
-      el('div', { className: 'grid' }, data.messages.filter((m) => !m.done).map((m) => card(
-        el('strong', { textContent: m.category.toUpperCase() }),
-        el('p', { textContent: m.text }),
-        m.reply ? el('textarea', { value: m.reply }) : el('div', { className: 'warn', textContent: 'A person should answer this one.' }),
-        btn('Mark handled', (b) => call('message-done', { id: m.id }, b), 'btn alt')))),
+      el('div', { className: 'grid' }, data.messages.filter((m) => !m.done).map((m) => {
+        const reply = el('textarea', { value: m.reply });
+        return card(
+          el('strong', { textContent: m.category.toUpperCase() }),
+          el('p', { textContent: m.text }),
+          m.reply ? reply : el('div', { className: 'warn', textContent: 'A person should answer this one.' }),
+          ...(m.reply && m.commentId && data.live ? [btn('Approve and send', (b) => call('reply', { id: m.id, reply: reply.value }, b))] : []),
+          btn('Mark handled', (b) => call('message-done', { id: m.id }, b), 'btn alt'));
+      })),
     ];
   },
   Settings() {
@@ -122,7 +126,7 @@ const views = {
     const text = (value) => el('input', { type: 'text', value });
     const area = (value) => el('textarea', { value });
     const inputs = { brandName: text(s.brandName), voice: area(s.voice), audience: area(s.audience), products: area(s.products), topics: area(s.topics.join('\n')), banned: area(s.banned.join('\n')) };
-    const mode = el('select', {}, el('option', { value: 'approval', textContent: 'I approve every post' }), el('option', { value: 'auto', textContent: 'Publish automatically (posts with warnings still wait)' }));
+    const mode = el('select', {}, el('option', { value: 'approval', textContent: 'I approve every post and reply' }), el('option', { value: 'auto', textContent: 'Publish automatically (posts with warnings still wait)' }));
     mode.value = s.mode;
     const daily = el('input', { type: 'checkbox', checked: s.autopilot });
     inputs.mediaUrls = area(s.mediaUrls.join('\n'));

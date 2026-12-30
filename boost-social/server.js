@@ -72,6 +72,7 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
     'message': (b) => agent.receive({ text: b.text }),
     // For Zapier or Make to call when a new comment or DM arrives.
     'inbound': (b) => agent.receive(b),
+    'reply': (b) => agent.sendReply(b.id, b.reply),
     'message-done': (b) => { find(state.messages, b.id).done = true; },
   };
 

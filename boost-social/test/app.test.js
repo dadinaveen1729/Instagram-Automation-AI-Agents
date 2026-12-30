@@ -110,3 +110,18 @@ test('comments are answered once; emergencies stay open for a person', async () 
   await agent.receive({ text: 'I have chest pain', platform: 'instagram', commentId: '3' });
   assert.equal(sent[0].type, 'reply');
 });
+
+test('by default nothing goes out until a person approves it', async () => {
+  const store = createStore();
+  const sent = [];
+  const agent = createAgent(store, { ...fake('See you on the trail'), publish: async (p) => { sent.push(p); return { status: 'sent' }; }, isLive: () => true });
+  const [post] = await agent.create('Trail', ['facebook']);
+  assert.equal(post.status, 'needs_review');
+  await agent.receive({ text: 'Is this safe for my asthma?', platform: 'facebook', commentId: 'c1' });
+  await agent.publishDue(Date.now() + 1e9);
+  assert.equal(sent.length, 0);
+  const [message] = store.state.messages;
+  await agent.sendReply(message.id, message.reply);
+  await assert.rejects(agent.sendReply(message.id, message.reply), /already handled/);
+  assert.equal(sent.length, 1);
+});

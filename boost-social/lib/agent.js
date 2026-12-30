@@ -128,6 +128,26 @@ export function createAgent(store, deps = {}) {
     await save();
   }
 
+  // A person approved a drafted reply, possibly after editing it.
+  async function sendReply(id, text) {
+    const message = state.messages.find((m) => m.id === id);
+    const reply = String(text || '').trim();
+    if (!message || message.done) throw new Error('This message is already handled');
+    if (!reply) throw new Error('The reply is empty');
+    if (!message.commentId || !isLive()) throw new Error('Replies cannot be sent until a posting tool is connected');
+    if (state.settings.paused) throw new Error('The kill switch is on');
+    Object.assign(message, { reply, done: true });
+    // Saved before sending, so two clicks cannot send it twice.
+    await save();
+    try {
+      await send({ type: 'reply', id: message.id, platform: message.platform, commentId: message.commentId, caption: reply });
+    } catch (error) {
+      message.done = false;
+      throw new Error(`Reply not sent: ${error.message}`);
+    }
+    log('Owner', 'Conversations', `Approved a reply to a ${message.category}.`);
+  }
+
   // Anything left mid-publish by a restart may or may not have gone out.
   async function recover() {
     for (const post of state.posts.filter((p) => p.status === 'publishing')) {
@@ -137,5 +157,5 @@ export function createAgent(store, deps = {}) {
     await save();
   }
 
-  return { create, autopilot, publishDue, receive, recover, holds, slot };
+  return { create, autopilot, publishDue, receive, sendReply, recover, holds, slot };
 }

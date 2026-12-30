@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 
 const DEFAULTS = {
   settings: {
-    mode: 'auto',
+    mode: 'approval',
     autopilot: true,
     paused: false,
     mediaUrls: [],

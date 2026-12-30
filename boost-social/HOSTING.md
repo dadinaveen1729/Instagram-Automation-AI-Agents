@@ -5,7 +5,7 @@
 2. Type the values it asks for:
    - `APP_PASSWORD`: your sign-in password, at least 12 characters (any user name works).
    - `ANTHROPIC_API_KEY`: from the Claude Console. Usage is billed.
-   - `PUBLISH_WEBHOOK_URL`: leave empty for test mode. **Once set, posts publish with no approval.**
+   - `PUBLISH_WEBHOOK_URL`: leave empty for test mode. Posts and replies wait for your approval unless you change it in Settings.
    - `TZ`: your time zone, for example `America/New_York`.
 3. Open the address Render gives you and sign in.
 
