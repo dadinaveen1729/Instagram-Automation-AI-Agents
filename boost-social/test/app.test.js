@@ -101,7 +101,9 @@ test('hosted app needs the password', async (t) => {
 
 test('comments are answered once; emergencies stay open for a person', async () => {
   const sent = [];
-  const agent = createAgent(createStore(), { isLive: () => true, hasClaude: () => true, draftReply: async (t, c) => (c === 'health' ? FIXED_REPLIES.health : 'Thanks!'), publish: async (p) => { sent.push(p); return {}; } });
+  const store = createStore();
+  store.state.settings.mode = 'auto';
+  const agent = createAgent(store, { isLive: () => true, hasClaude: () => true, draftReply: async (t, c) => (c === 'health' ? FIXED_REPLIES.health : 'Thanks!'), publish: async (p) => { sent.push(p); return {}; } });
   await agent.receive({ text: 'Love it', platform: 'instagram', commentId: '1' });
   await agent.receive({ text: 'Love it', platform: 'instagram', commentId: '1' });
   await agent.receive({ text: 'Is it safe for asthma?', platform: 'instagram', commentId: '2' });
