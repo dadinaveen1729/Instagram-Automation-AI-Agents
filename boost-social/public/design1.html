@@ -70,7 +70,7 @@ footer{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
   <span class="badge" id="clock"></span>
   <span class="badge">Simulated activity: nothing is posted</span>
   <div class="right">
-    <button class="btn" id="voice" type="button" aria-pressed="false">🔊 Voice</button>
+    <button class="btn" id="voice" type="button" aria-pressed="false">🔊 Hear about it</button>
     <button class="btn" id="pause" type="button" aria-pressed="false">⏸ Pause</button>
     <button class="btn" id="full" type="button">⛶ Full screen</button>
     <a class="btn" href="/map">🗺 System map</a>
@@ -168,12 +168,10 @@ const POSTS = [
 const STEPS = [['💡 Idea', 'Radar'], ['✍️ Draft', 'Content'], ['🎬 Visual', 'Studio'], ['🛡️ Safety', 'Safety'], ['📅 Schedule', 'Publisher'], ['💬 Replies', 'Replies']];
 $('steps').innerHTML = STEPS.map(([t]) => `<div class="step">${t}</div>`).join('');
 const counts = [0, 0, 0, 0];
-let voice = false, post = 0, step = 0, typing;
+let post = 0, step = 0, typing;
 const bump = (i, by = 1) => { counts[i] += by; $(`n${i}`).textContent = counts[i]; };
-function speak(text) {
-  if (!voice || !window.speechSynthesis || speechSynthesis.speaking) return;
-  speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-}
+const talk = new Audio('/intro.mp3');
+function speak() {} // no computer voice: the recorded track does the talking
 function log(name, text) {
   const b = bots.find((x) => x.name === name);
   const el = document.createElement('div');
@@ -214,7 +212,8 @@ beat();
 setInterval(beat, STEP_MS);
 setInterval(() => { $('clock').textContent = new Date().toLocaleTimeString(); }, 500);
 
-$('voice').onclick = () => { voice = !voice; $('voice').setAttribute('aria-pressed', voice); if (voice) speak('Boost A I is online.'); else speechSynthesis?.cancel(); };
+$('voice').onclick = () => { if (talk.paused) { talk.currentTime = 0; talk.play().catch(() => {}); } else talk.pause(); };
+talk.onplay = talk.onpause = () => { $('voice').setAttribute('aria-pressed', !talk.paused); $('voice').textContent = talk.paused ? '🔊 Hear about it' : '⏹ Stop'; };
 $('pause').onclick = () => { paused = !paused; $('pause').setAttribute('aria-pressed', paused); $('pause').textContent = paused ? '▶ Play' : '⏸ Pause'; };
 $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
 

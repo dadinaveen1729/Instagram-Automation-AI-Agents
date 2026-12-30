@@ -76,7 +76,7 @@ h2{font:800 12px Sora,sans-serif;letter-spacing:1px;color:var(--ice)}
   <span class="badge live">24/7 ONLINE · <span id="clock"></span></span>
   <span class="badge">AI Simulator: nothing here is posted</span>
   <div class="right">
-    <button class="btn" id="voice" type="button" aria-pressed="false">🔊 Voice</button>
+    <button class="btn" id="voice" type="button" aria-pressed="false">🔊 Hear about it</button>
     <button class="btn" id="pause" type="button" aria-pressed="false">⏸ Pause</button>
     <button class="btn" id="full" type="button">⛶ Full screen</button>
     <a class="btn" href="/map">🗺 System map</a>
@@ -193,12 +193,10 @@ const POSTS = [
   ['🚵', 'trail ride', 'Muddy tyres, big smiles. Tag the friend who always says one more lap.'],
   ['⛷️', 'ski trip', 'First chair energy. Who is riding with you this season?']];
 const counts = [0, 0, 0, 0];
-let voice = false, post = 0, step = 0, typing;
+let post = 0, step = 0, typing;
 const bump = (i) => { $(`n${i}`).textContent = ++counts[i]; };
-function speak(text) {
-  if (!voice || !window.speechSynthesis || speechSynthesis.speaking) return;
-  speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-}
+const talk = new Audio('/intro.mp3');
+function speak() {} // no computer voice: the recorded track does the talking
 function log(name, text) {
   const el = document.createElement('div');
   el.className = 'ev'; el.style.setProperty('--c', agents.find((a) => a.name === name).color);
@@ -248,7 +246,8 @@ $('can').onclick = () => {
   agents.forEach((a, i) => setTimeout(() => work(a.name, 1500), i * 90));
   speak('Boost! All agents working.');
 };
-$('voice').onclick = () => { voice = !voice; $('voice').setAttribute('aria-pressed', voice); if (voice) speak('Boost A I is online.'); else window.speechSynthesis?.cancel(); };
+$('voice').onclick = () => { if (talk.paused) { talk.currentTime = 0; talk.play().catch(() => {}); } else talk.pause(); };
+talk.onplay = talk.onpause = () => { $('voice').setAttribute('aria-pressed', !talk.paused); $('voice').textContent = talk.paused ? '🔊 Hear about it' : '⏹ Stop'; };
 $('pause').onclick = () => { paused = !paused; $('pause').setAttribute('aria-pressed', paused); $('pause').textContent = paused ? '▶ Play' : '⏸ Pause'; };
 $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
 
