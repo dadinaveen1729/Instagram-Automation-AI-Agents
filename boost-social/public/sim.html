@@ -54,10 +54,12 @@ h1 span{display:inline-block;animation:up .9s cubic-bezier(.2,.9,.2,1) both}
 <body>
 <video id="film" poster="https://www.boostoxygen.com/cdn/shop/files/placeholder_img_desktop.jpg?v=1792737141&width=1600" src="https://www.boostoxygen.com/cdn/shop/videos/c/vp/e61c8383d4e1417db64b4a0b533d8885/e61c8383d4e1417db64b4a0b533d8885.HD-1080p-4.8Mbps-86206492.mp4" autoplay muted loop playsinline></video>
 <div class="shade"></div>
+<audio id="voice" src="/voice.mp3" preload="auto"></audio>
 <main>
   <header>
     <div class="brand"><img src="/logo-light.png" alt="Boost Oxygen"><small>Your all-in-one AI social media platform</small></div>
     <nav>
+      <button class="btn" id="story" type="button" aria-pressed="false">Play the story</button>
       <button class="btn" id="pause" type="button" aria-pressed="false">Pause</button>
       <button class="btn" id="full" type="button">Full screen</button>
       <a class="btn main" href="/app">Open dashboard</a>
@@ -134,7 +136,7 @@ function show(i) {
 // Each photo is written, checked and left waiting for approval; then the next one comes up.
 show(2);
 setInterval(() => {
-  if (paused || document.hidden) return;
+  if (paused || document.hidden || !$('voice').paused) return; // the story drives the photos while it plays
   step++;
   if (step % 2 === 0 && stage[current] < 2) { stage[current]++; paint(); }
   if (step >= 7) {
@@ -146,9 +148,32 @@ setInterval(() => {
 }, 1600);
 
 const film = $('film');
+// The voice-over tells a day with the team; each cue is [seconds, photo].
+const CUES = [[0.0, 0], [3.25, 0], [8.65, 0], [11.88, 1], [14.84, 2], [16.22, 3], [18.22, 4], [20.21, 5], [23.56, 5], [27.97, 2], [30.26, 2], [33.55, 0]];
+const voice = $('voice');
+let cue = -1;
+voice.ontimeupdate = () => {
+  const at = CUES.filter(([t]) => t <= voice.currentTime).length - 1;
+  if (at === cue || voice.paused) return;
+  cue = at;
+  const i = CUES[at][1];
+  // Photos are written as they are first named, then checked, then left for approval.
+  const next = at >= CUES.length - 3 ? 2 : at >= CUES.length - 4 ? 1 : i === current ? stage[i] : 0;
+  stage[i] = next;
+  if (i !== current) show(i); else paint();
+};
+const storyLabel = () => { $('story').textContent = voice.paused ? 'Play the story' : 'Stop the story'; $('story').setAttribute('aria-pressed', !voice.paused); };
+voice.onplay = voice.onpause = storyLabel;
+$('story').onclick = () => {
+  if (!voice.paused) return voice.pause();
+  cue = -1; current = -1; stage.fill(0); voice.currentTime = 0;
+  if (paused) $('pause').click();
+  show(0);
+  voice.play().catch(() => {});
+};
 $('pause').onclick = () => {
   paused = !paused;
-  if (paused) film.pause(); else film.play().catch(() => {});
+  if (paused) { film.pause(); voice.pause(); } else film.play().catch(() => {});
   $('pause').textContent = paused ? 'Play' : 'Pause'; $('pause').setAttribute('aria-pressed', paused);
 };
 $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
