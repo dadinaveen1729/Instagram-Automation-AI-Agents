@@ -1,38 +1,69 @@
-const VIEWS = ['Command Center', 'Create', 'Approvals', 'Calendar', 'Inbox', 'Settings'];
-const STATUS = { needs_review: 'Needs approval', scheduled: 'Scheduled', publishing: 'Sending', sent: 'Sent to webhook', test_published: 'Test published', failed: 'Failed' };
+const PAGES = [['home', '🏠', 'Home'], ['create', '✍️', 'Create'], ['approvals', '✅', 'Approvals'], ['calendar', '📅', 'Calendar'], ['inbox', '💬', 'Inbox'], ['agents', '🤖', 'AI agents'], ['connections', '🔌', 'Connections'], ['settings', '⚙️', 'Settings']];
+const STATUS = { needs_review: 'Needs approval', scheduled: 'Scheduled', publishing: 'Sending', sent: 'Sent', test_published: 'Test published', failed: 'Failed' };
+const OPEN = ['needs_review', 'scheduled', 'failed'];
 let data;
-let view = 'Command Center';
+let snapshot = '';
+let filter = 'all';
+let inboxFilter = 'open';
+let weekStart = 0;
+let selected = ['instagram', 'facebook', 'tiktok'];
 
 const $ = (id) => document.getElementById(id);
 // All text goes in as text nodes, so drafts and pasted comments can never run as HTML.
 function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
+  const { attrs = {}, ...rest } = props;
+  const node = Object.assign(document.createElement(tag), rest);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
   node.append(...children.flat().filter((c) => c !== null && c !== false && c !== undefined));
   return node;
 }
 const card = (...children) => el('div', { className: 'card' }, ...children);
-const pill = (platform) => {
-  const p = el('span', { className: 'pill', textContent: data.platforms[platform].name });
-  p.style.background = data.platforms[platform].color;
-  return p;
-};
-const field = (label, input) => el('label', {}, label, input);
+const muted = (textContent) => el('p', { className: 'muted', textContent });
+const colored = (node, color) => { node.style.setProperty('--c', color); return node; };
+const btn = (text, onClick, className = 'btn') => el('button', { type: 'button', className, textContent: text, onclick: (e) => onClick(e.currentTarget) });
+const link = (text, page, className = 'btn alt') => el('a', { className, textContent: text, href: `#${page}` });
+const field = (label, input) => el('label', { className: 'field' }, label, input);
+const tag = (ok, yes, no) => el('span', { className: ok ? 'tag ok' : 'tag wait', textContent: ok ? yes : no });
 const when = (iso) => new Date(iso).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-const localInput = (iso) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const localInput = (time) => { const d = new Date(time); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const platform = (id) => data.platforms[id];
+const pill = (id) => { const p = el('span', { className: 'pill', textContent: platform(id).name }); p.style.background = platform(id).color; return p; };
+// The browser knows the person's time zone, so times are turned into exact moments here.
+const exact = (value) => (value ? new Date(value).toISOString() : '');
 
+function toggle(label, on, onChange) {
+  return el('button', { type: 'button', className: 'switch', attrs: { role: 'switch', 'aria-checked': String(on) }, onclick: (e) => onChange(!on, e.currentTarget) }, el('i'), label);
+}
+const choice = (label, on, onClick, color) => {
+  const node = el('button', { type: 'button', className: 'choice', textContent: label, attrs: { 'aria-pressed': String(on) }, onclick: (e) => onClick(e.currentTarget) });
+  return color ? colored(node, color) : node;
+};
+
+function toast(message) {
+  $('toast').textContent = message;
+  $('toast').classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => $('toast').classList.remove('show'), 2600);
+}
 function showError(message) {
   $('error').hidden = !message;
   $('error').textContent = message || '';
+  if (message) scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-async function load() {
+async function fetchState() {
   const answer = await fetch('/api/state');
-  if (answer.status === 401) return location.assign('/login');
-  data = await answer.json();
+  if (answer.status === 401) { location.assign('/login'); throw new Error('Sign in again'); }
+  if (!answer.ok) throw new Error('The app did not answer. Try again.');
+  return answer.json();
+}
+async function load() {
+  data = await fetchState();
+  snapshot = JSON.stringify(data);
   render();
 }
 
-async function call(action, body, button) {
+async function call(action, body, button, done = 'Saved') {
   showError('');
   if (button) button.disabled = true;
   try {
@@ -40,6 +71,7 @@ async function call(action, body, button) {
     const result = await res.json();
     if (!res.ok) throw new Error(result.error);
     await load();
+    toast(done);
     return true;
   } catch (error) {
     showError(error.message);
@@ -49,162 +81,199 @@ async function call(action, body, button) {
   }
 }
 
-const btn = (text, onClick, className = 'btn') => el('button', { className, textContent: text, onclick: (e) => onClick(e.target) });
+const count = (...statuses) => data.posts.filter((p) => statuses.includes(p.status)).length;
+const openMessages = () => data.messages.filter((m) => !m.done);
 
-function platformPicker() {
-  const boxes = Object.entries(data.platforms).map(([id, p]) =>
-    el('input', { type: 'checkbox', value: id, checked: ['instagram', 'facebook', 'tiktok'].includes(id) }));
-  const node = el('div', { className: 'checks' }, boxes.map((b) => el('label', {}, b, ` ${data.platforms[b.value].name}`)));
-  return { node, value: () => boxes.filter((b) => b.checked).map((b) => b.value) };
+const AGENTS = [
+  ['✍️', 'Content', '#ff4d79', 'Writes posts for each platform.', 'create', 'Write a post', () => tag(data.ai, 'Writing with Claude', 'Simple drafts until a Claude key is added')],
+  ['🛡️', 'Safety', '#3ddc97', 'Stops medical claims and blocked phrases.', 'settings', 'Edit blocked phrases', () => tag(true, 'On', '')],
+  ['📅', 'Publisher', '#41d9ef', 'Schedules posts after you approve them.', 'calendar', 'Open calendar', () => tag(data.live, 'Sending posts', 'Test mode')],
+  ['💬', 'Replies', '#9d7bff', 'Sorts comments and drafts answers.', 'inbox', 'Open inbox', () => tag(true, 'On', '')],
+  ['🎬', 'Studio', '#ffb057', 'Will prepare photos and video.', 'settings', 'Add media links', () => tag(false, '', 'Not built yet')],
+  ['📡', 'Radar', '#f7d046', 'Will watch mentions and competitors.', 'connections', 'See what it needs', () => tag(false, '', 'Not built yet')],
+  ['🔎', 'Search', '#5b9bff', 'Will track how people find Boost.', 'connections', 'See what it needs', () => tag(false, '', 'Not built yet')],
+  ['📈', 'Results', '#2dd4bf', 'Will report what worked.', 'connections', 'See what it needs', () => tag(false, '', 'Not built yet')],
+];
+const agentCards = () => el('div', { className: 'grid' }, AGENTS.map(([icon, name, color, about, page, action, status]) =>
+  colored(el('a', { className: 'card agent', href: `#${page}` },
+    el('div', { className: 'row' }, el('span', { className: 'avatar', textContent: icon }), el('h3', { textContent: name }), status()),
+    muted(about), el('strong', { textContent: `${action} →` })), color)));
+
+function postEditor(post) {
+  const caption = el('textarea', { value: post.caption, rows: 6 });
+  const started = localInput(post.scheduledAt);
+  const time = el('input', { type: 'datetime-local', value: started });
+  const reviewed = el('input', { type: 'checkbox' });
+  const send = (action, button, done) => call('post', { id: post.id, action, caption: caption.value, scheduledAt: time.value === started ? '' : exact(time.value), reviewedFlags: reviewed.checked }, button, done);
+  return card(
+    el('div', { className: 'row' }, pill(post.platform), el('span', { className: post.status === 'scheduled' ? 'tag ok' : 'tag wait', textContent: STATUS[post.status] })),
+    muted(post.topic), caption,
+    post.hashtags.length ? muted(post.hashtags.join(' ')) : null,
+    post.visualIdea ? muted(`Visual: ${post.visualIdea}`) : null,
+    post.videoScript ? muted(`Script: ${post.videoScript}`) : null,
+    post.flags.length ? el('div', { className: 'warn' }, post.flags.map((f) => el('div', { textContent: f })), el('label', {}, reviewed, ' I checked these warnings')) : null,
+    post.note ? el('div', { className: 'warn', textContent: post.note }) : null,
+    field('Publish time', time),
+    el('div', { className: 'row' },
+      post.status === 'scheduled'
+        ? btn(data.live ? 'Send now' : 'Test send now', (b) => call('send-now', { id: post.id }, b, data.live ? 'Sent' : 'Test sent. Nothing was posted.'))
+        : btn(post.status === 'failed' ? 'Retry' : 'Approve', (b) => send('approve', b, 'Approved')),
+      btn('Save', (b) => send('save', b, 'Saved'), 'btn alt'),
+      btn('Copy', () => navigator.clipboard.writeText([caption.value, post.hashtags.join(' ')].join('\n\n')).then(() => toast('Copied'), () => showError('Your browser blocked copying')), 'btn alt'),
+      btn('Delete', (b) => { if (confirm('Delete this post?')) send('delete', b, 'Deleted'); }, 'btn alt')));
 }
 
 const views = {
-  'Command Center'() { return commandCenter(); },
-  Create() {
-    const topic = el('input', { type: 'text', placeholder: 'e.g. Weekend hiking above 8,000 feet' });
-    const time = el('input', { type: 'datetime-local', value: localInput(Date.now() + 86_400_000) });
-    const picker = platformPicker();
-    return [card(
-      field('What should the post be about?', topic),
-      field('Publish time', time),
-      picker.node,
-      el('div', {},
-        btn('Draft posts', async (b) => { if (await call('generate', { topic: topic.value, platforms: picker.value(), when: time.value }, b)) go('Approvals'); })),
-      el('p', { className: 'muted', textContent: data.ai ? 'Drafts are written by Claude. Autopilot also fills the week by itself.' : 'No Claude API key yet, so you get simple template drafts. Add ANTHROPIC_API_KEY to .env.' }))];
-  },
-  Approvals() {
-    const open = data.posts.filter((p) => ['needs_review', 'scheduled', 'failed'].includes(p.status))
-      .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
-    if (!open.length) return [card(el('p', { textContent: 'No posts to review.' }))];
-    return [el('div', { className: 'grid' }, open.map((post) => {
-      const caption = el('textarea', { value: post.caption, rows: 6 });
-      const time = el('input', { type: 'datetime-local', value: localInput(post.scheduledAt) });
-      const reviewed = el('input', { type: 'checkbox' });
-      const send = (action, b) => call('post', { id: post.id, action, caption: caption.value, scheduledAt: time.value, reviewedFlags: reviewed.checked }, b);
-      return card(
-        el('div', {}, pill(post.platform), el('span', { className: 'muted', textContent: STATUS[post.status] })),
-        caption,
-        post.hashtags.length ? el('div', { className: 'muted', textContent: post.hashtags.join(' ') }) : null,
-        post.visualIdea ? el('div', { className: 'muted', textContent: `Visual: ${post.visualIdea}` }) : null,
-        post.videoScript ? el('div', { className: 'muted', textContent: `Script: ${post.videoScript}` }) : null,
-        post.flags.length ? el('div', { className: 'warn' }, post.flags.map((f) => el('div', { textContent: f })), el('label', {}, reviewed, ' I reviewed these warnings')) : null,
-        post.note ? el('div', { className: 'warn', textContent: post.note }) : null,
-        time,
-        el('div', {},
-          btn(post.status === 'failed' ? 'Retry' : 'Approve', (b) => send('approve', b)),
-          btn('Save', (b) => send('save', b), 'btn alt'),
-          btn('Delete', (b) => send('delete', b), 'btn alt')));
-    }))];
-  },
-  Calendar() {
-    const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; });
-    return [el('div', { className: 'week' }, days.map((day) => el('div', { className: 'day' },
-      el('strong', { textContent: day.toLocaleDateString([], { weekday: 'short', day: 'numeric' }) }),
-      data.posts.filter((p) => new Date(p.scheduledAt).toDateString() === day.toDateString()).map((p) => {
-        const chip = el('div', { className: 'chip' }, el('strong', { textContent: data.platforms[p.platform].name }), el('div', { textContent: p.topic }), el('div', { className: 'muted', textContent: STATUS[p.status] }));
-        chip.style.borderColor = data.platforms[p.platform].color;
-        return chip;
-      }))))];
-  },
-  Inbox() {
-    const text = el('textarea', { placeholder: 'Paste a comment or message here' });
+  home() {
+    const s = data.settings;
+    const stats = [['Waiting for you', count('needs_review', 'failed'), 'approvals'], ['Scheduled', count('scheduled'), 'calendar'], [data.live ? 'Sent' : 'Test sent', count('sent', 'test_published'), 'calendar'], ['Open messages', openMessages().length, 'inbox']];
     return [
-      card(field('Add a message', text), btn('Sort and draft a reply', (b) => call('message', { text: text.value }, b)),
-        el('p', { className: 'muted', textContent: 'Comments arrive here when you connect Zapier or Make (see HOSTING.md). Replies are drafted for you to approve. Health questions, complaints and emergencies use fixed wording.' })),
-      el('br'),
-      el('div', { className: 'grid' }, data.messages.filter((m) => !m.done).map((m) => {
-        const reply = el('textarea', { value: m.reply });
-        return card(
-          el('strong', { textContent: m.category.toUpperCase() }),
-          el('p', { textContent: m.text }),
-          m.reply ? reply : el('div', { className: 'warn', textContent: 'A person should answer this one.' }),
-          ...(m.reply && m.commentId && data.live ? [btn('Approve and send', (b) => call('reply', { id: m.id, reply: reply.value }, b))] : []),
-          btn('Mark handled', (b) => call('message-done', { id: m.id }, b), 'btn alt'));
-      })),
+      el('div', { className: 'stats' }, stats.map(([label, value, page]) => el('a', { className: 'stat', href: `#${page}` }, el('b', { textContent: value }), el('span', { textContent: label })))),
+      el('div', { className: 'cols' },
+        el('div', { className: 'stack' },
+          card(el('h2', { textContent: 'Quick actions' }),
+            el('div', { className: 'row' }, link('✍️ Write a post', 'create', 'btn'),
+              btn('📅 Fill my week', (b) => { toast('Writing drafts…'); call('fill', {}, b, 'Week filled. Check Approvals.'); }, 'btn alt'),
+              link('✅ Review drafts', 'approvals'), el('a', { className: 'btn alt', textContent: '🎬 Presentation', href: '/presentation' })),
+            muted(s.autopilot ? 'Autopilot is on: it writes drafts for empty days once a day.' : 'Autopilot is off. Turn it on at the top to fill your week.')),
+          agentCards()),
+        card(el('h2', { textContent: 'Activity' }),
+          el('div', { className: 'feed' }, data.feed.length ? data.feed.slice(0, 25).map((f) => el('div', { className: 'msg' },
+            el('div', {}, el('strong', { textContent: f.from }), el('span', { className: 'muted', textContent: ` → ${f.to} · ${when(f.at)}` })), el('div', { textContent: f.text })))
+            : muted('Nothing yet. Write your first post.')))),
     ];
   },
-  Settings() {
+  create() {
+    const topic = el('input', { type: 'text', placeholder: 'e.g. Weekend hiking above 8,000 feet', value: views.topic || '', oninput: () => { views.topic = topic.value; } });
+    const time = el('input', { type: 'datetime-local', value: localInput(Date.now() + 86_400_000) });
+    const chips = el('div', { className: 'chips' });
+    const draw = () => chips.replaceChildren(...Object.entries(data.platforms).map(([id, p]) => choice(p.name, selected.includes(id), () => {
+      selected = selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id];
+      draw();
+    }, p.color)));
+    draw();
+    return [card(
+      field('What should the post be about?', topic),
+      el('div', { className: 'chips' }, data.settings.topics.map((t) => choice(t, false, () => { topic.value = views.topic = t; }))),
+      el('h3', { textContent: 'Platforms' }), chips,
+      field('Publish time', time),
+      el('div', { className: 'row' }, btn('Draft posts', async (b) => {
+        if (await call('generate', { topic: topic.value, platforms: selected, when: exact(time.value) }, b, 'Drafts ready')) { views.topic = ''; location.hash = 'approvals'; }
+      })),
+      muted(data.ai ? 'Claude writes the drafts. You approve them before anything goes out.' : 'No Claude key yet, so these are simple template drafts.'))];
+  },
+  approvals() {
+    const open = data.posts.filter((p) => OPEN.includes(p.status)).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+    const shown = open.filter((p) => filter === 'all' || p.platform === filter);
+    const clean = shown.filter((p) => p.status === 'needs_review' && !p.flags.length);
+    return [
+      el('div', { className: 'chips' }, choice(`All (${open.length})`, filter === 'all', () => { filter = 'all'; render(); }),
+        [...new Set(open.map((p) => p.platform))].map((id) => choice(platform(id).name, filter === id, () => { filter = id; render(); }, platform(id).color))),
+      clean.length > 1 ? el('div', { className: 'row' }, btn(`Approve all ${clean.length} without warnings`, async (b) => {
+        if (!confirm(`Approve ${clean.length} posts?`)) return;
+        for (const post of clean) if (!await call('post', { id: post.id, action: 'approve' }, b, 'Approved')) break;
+      })) : null,
+      shown.length ? el('div', { className: 'grid' }, shown.map(postEditor)) : card(muted('Nothing to approve.'), el('div', {}, link('Write a post', 'create', 'btn'))),
+    ];
+  },
+  calendar() {
+    const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() + weekStart + i); return d; });
+    const move = (by) => { weekStart = by ? weekStart + by : 0; render(); };
+    return [
+      el('div', { className: 'row' }, btn('← Earlier', () => move(-7), 'btn alt'), btn('Today', () => move(0), 'btn alt'), btn('Later →', () => move(7), 'btn alt')),
+      el('div', { className: 'week' }, days.map((day) => el('div', { className: day.toDateString() === new Date().toDateString() ? 'day today' : 'day' },
+        el('strong', { textContent: day.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) }),
+        data.posts.filter((p) => new Date(p.scheduledAt).toDateString() === day.toDateString()).map((p) =>
+          colored(el('button', { type: 'button', className: 'chip', onclick: () => {
+            if (!OPEN.includes(p.status)) return toast(`${platform(p.platform).name}: ${STATUS[p.status]}`);
+            filter = p.platform; location.hash = 'approvals';
+          } }, el('strong', { textContent: platform(p.platform).name }), el('div', { textContent: p.topic }), el('div', { className: 'muted', textContent: STATUS[p.status] })), platform(p.platform).color))))),
+    ];
+  },
+  inbox() {
+    const text = el('textarea', { placeholder: 'Paste a comment or message here', value: views.note || '', oninput: () => { views.note = text.value; } });
+    const list = data.messages.filter((m) => (inboxFilter === 'open' ? !m.done : m.done));
+    return [
+      card(field('Add a message', text), el('div', { className: 'row' }, btn('Sort and draft a reply', async (b) => {
+        if (await call('message', { text: text.value }, b, 'Reply drafted')) { views.note = ''; inboxFilter = 'open'; render(); }
+      })), muted('Health questions, complaints and emergencies use fixed wording. Comments arrive on their own once Zapier or Make is connected.')),
+      el('div', { className: 'chips' }, choice('Open', inboxFilter === 'open', () => { inboxFilter = 'open'; render(); }), choice('Handled', inboxFilter === 'done', () => { inboxFilter = 'done'; render(); })),
+      list.length ? el('div', { className: 'grid' }, list.map((m) => {
+        const reply = el('textarea', { value: m.reply });
+        return card(
+          el('span', { className: 'tag wait', textContent: m.category }),
+          el('p', { textContent: m.text }),
+          m.reply ? reply : el('div', { className: 'warn', textContent: 'A person should answer this one.' }),
+          m.done ? null : el('div', { className: 'row' },
+            m.reply && m.commentId && data.live ? btn('Approve and send', (b) => call('reply', { id: m.id, reply: reply.value }, b, 'Sent')) : null,
+            m.reply ? btn('Copy reply', () => navigator.clipboard.writeText(reply.value).then(() => toast('Copied'), () => showError('Your browser blocked copying')), 'btn alt') : null,
+            btn('Mark handled', (b) => call('message-done', { id: m.id }, b, 'Handled'), 'btn alt')));
+      })) : card(muted(inboxFilter === 'open' ? 'No open messages.' : 'Nothing handled yet.')),
+    ];
+  },
+  agents() { return [agentCards()]; },
+  connections() {
+    const row = (name, ok, yes, no, how) => card(el('div', { className: 'row' }, el('h3', { textContent: name }), tag(ok, yes, no)), muted(how));
+    return [el('div', { className: 'grid' },
+      row('Microsoft sign-in', Boolean(data.user?.includes('@')), 'Connected', 'Not used', 'Only Boost Oxygen accounts can sign in.'),
+      row('Claude writer', data.ai, 'Connected', 'Not connected', 'Add ANTHROPIC_API_KEY in Vercel → boost-social → Settings → Environment Variables, then redeploy.'),
+      row('Posting to social accounts', data.live, 'Connected', 'Not connected', 'Make a Zapier or Make webhook that posts to your accounts, and add it as PUBLISH_WEBHOOK_URL in Vercel.'),
+      row('Photos and video', data.settings.mediaUrls.length > 0, `${data.settings.mediaUrls.length} links`, 'None added', 'Paste https links to your photos or videos in Settings.'),
+      row('Analytics and mentions', false, '', 'Not built yet', 'Radar, Search and Results need your Instagram, Google Analytics and Search Console accounts. That work has not been built yet.'))];
+  },
+  settings() {
     const s = data.settings;
     const text = (value) => el('input', { type: 'text', value });
     const area = (value) => el('textarea', { value });
-    const inputs = { brandName: text(s.brandName), voice: area(s.voice), audience: area(s.audience), products: area(s.products), topics: area(s.topics.join('\n')), banned: area(s.banned.join('\n')) };
+    const inputs = { brandName: text(s.brandName), voice: area(s.voice), audience: area(s.audience), products: area(s.products), topics: area(s.topics.join('\n')), banned: area(s.banned.join('\n')), mediaUrls: area(s.mediaUrls.join('\n')) };
     const mode = el('select', {}, el('option', { value: 'approval', textContent: 'I approve every post and reply' }), el('option', { value: 'auto', textContent: 'Publish automatically (posts with warnings still wait)' }));
     mode.value = s.mode;
-    const daily = el('input', { type: 'checkbox', checked: s.autopilot });
-    inputs.mediaUrls = area(s.mediaUrls.join('\n'));
+    const lines = (input) => input.value.split('\n');
     return [card(
-      field('Publishing', mode),
-      el('label', {}, daily, ' Autopilot: keep the next 7 days filled (while the app is running)'),
-      field('Brand name', inputs.brandName), field('Voice', inputs.voice), field('Audience', inputs.audience),
-      field('Product facts (only these may be used)', inputs.products),
-      field('Topics, one per line', inputs.topics), field('Blocked phrases, one per line', inputs.banned),
-      field('Product photo or video links (https), one per line', inputs.mediaUrls),
-      btn('Save settings', (b) => call('settings', {
-        mode: mode.value, autopilot: daily.checked, mediaUrls: inputs.mediaUrls.value.split('\n'),
-        brandName: inputs.brandName.value, voice: inputs.voice.value, audience: inputs.audience.value, products: inputs.products.value,
-        topics: inputs.topics.value.split('\n'), banned: inputs.banned.value.split('\n'),
-      }, b)))];
+      field('Publishing', mode), field('Brand name', inputs.brandName), field('Voice', inputs.voice), field('Audience', inputs.audience),
+      field('Product facts (only these may be used)', inputs.products), field('Topics, one per line', inputs.topics),
+      field('Blocked phrases, one per line', inputs.banned), field('Photo or video links (https), one per line', inputs.mediaUrls),
+      el('div', { className: 'row' }, btn('Save settings', (b) => call('settings', {
+        mode: mode.value, brandName: inputs.brandName.value, voice: inputs.voice.value, audience: inputs.audience.value, products: inputs.products.value,
+        topics: lines(inputs.topics), banned: lines(inputs.banned), mediaUrls: lines(inputs.mediaUrls),
+      }, b, 'Settings saved'))))];
   },
 };
 
-function commandCenter() {
-  const { settings: s, posts, messages, feed } = data;
-  const state = s.paused ? 'PAUSED' : 'RUNNING';
-  const panel = (number, title, subtitle, ...body) => el('section', { className: 'panel' },
-    el('header', {}, el('small', { textContent: number }), el('h2', { textContent: title }),
-      el('span', { className: s.paused ? 'badge off' : 'badge', textContent: state })),
-    el('p', { className: 'sub', textContent: subtitle }), ...body);
-  const tiles = (items) => el('div', { className: 'tiles' }, items.map(([name, on, detail]) =>
-    el('div', { className: on ? 'tile on' : 'tile' }, el('strong', { textContent: name }), el('span', { textContent: detail || (on ? 'active' : 'not connected') }))));
-  const n = (...st) => posts.filter((p) => st.includes(p.status)).length;
-  const waiting = n('needs_review', 'failed') + messages.filter((m) => !m.done && !m.reply).length;
-
-  const departments = [
-    ['Content Engine', data.ai, data.ai ? 'Claude drafting' : 'template drafts only'],
-    ['Safety Check', true, 'screens every draft'],
-    ['Publishing', data.live, data.live ? 'sending to webhook' : 'test mode'],
-    ['Conversations', true, `${messages.filter((m) => !m.done).length} open`],
-    ['Creative Studio', false], ['Market Radar', false], ['Search Visibility', false], ['Results & ROI', false],
-  ];
-
-  const counters = [
-    ['drafts written', posts.length], ['scheduled', n('scheduled')], [data.live ? 'sent' : 'test published', n('sent', 'test_published')],
-    ['messages', messages.length], ['waiting for you', waiting],
-  ];
-
-  return [
-    el('div', { className: 'bar' },
-      el('span', { className: s.paused ? 'live off' : 'live', textContent: `${s.paused ? 'PAUSED' : 'LIVE'} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` }),
-      el('span', { className: 'muted', textContent: data.live ? 'Due posts are sent to your webhook' : 'Test mode: nothing is posted to any platform' }),
-      btn(s.paused ? 'Resume' : 'Kill switch', (b) => call('kill', { paused: !s.paused }, b), 'btn kill')),
-    el('div', { className: 'board' },
-      el('div', { className: 'column' },
-        panel('01', 'Signals', 'where market and brand signals come from', tiles([['Pasted messages', true], ['Instagram insights', false], ['Google Analytics', false], ['Search Console', false], ['Google reviews', false], ['Web mentions', false]])),
-        panel('02', 'Owner input', 'what one human sets', tiles([['Brand voice', true, 'set'], ['Autopilot', s.autopilot, s.autopilot ? 'on' : 'off'], ['Approval bar', true, s.mode === 'auto' ? 'auto publish' : 'approve every post'], ['Photo links', s.mediaUrls.length > 0, `${s.mediaUrls.length} added`]])),
-        panel('03', 'Brand brain', 'the only facts and rules the writer gets', tiles([['Voice', true, 'loaded'], ['Audience', true, 'loaded'], ['Product facts', Boolean(s.products), s.products ? 'loaded' : 'empty'], ['Topics', s.topics.length > 0, `${s.topics.length} topics`], ['Blocked phrases', true, `${s.banned.length} added`]]))),
-      el('div', { className: 'column' },
-        panel('04', 'Orchestrator', 'every post passes through here', tiles([['Plans', s.autopilot, 'fills 7 days'], ['Briefs', true, 'per topic'], ['Drafts', true, 'in your voice'], ['Checks', true, 'rewrites once'], ['Schedules', true, 'per platform'], ['Escalates', true, 'to the owner']])),
-        panel('05', 'Departments', 'greyed out means it still needs building or an account', tiles(departments))),
-      el('div', { className: 'column focus' },
-        el('section', { className: 'panel' },
-          el('small', { textContent: 'AGENT FEED' }), el('h2', { textContent: 'Creative · Publishing · Engage' }),
-          el('div', { className: 'feed' }, feed.length ? feed.slice(0, 12).map((f) => el('div', { className: 'msg' },
-            el('div', {}, el('strong', { textContent: f.from }), el('span', { className: 'muted', textContent: ` → ${f.to}  ${when(f.at)}` })), el('div', { textContent: f.text })))
-            : el('p', { className: 'muted', textContent: 'Waiting for the first run.' }))),
-        el('pre', { className: 'terminal', textContent: feed.slice(0, 9).reverse().map((f) => `${new Date(f.at).toLocaleTimeString()}  ${f.from.toLowerCase().replaceAll(' ', '_')} → ${f.text}`).join('\n') || '$ agents idle' }))),
-    el('div', { className: 'counters' }, counters.map(([label, value]) => el('div', {}, el('b', { textContent: value }), el('span', { textContent: label })))),
-  ];
-}
-
-// Only the command center refreshes by itself, so typing elsewhere is never lost.
-setInterval(() => { if (view === 'Command Center') load().catch((e) => showError(e.message)); }, 5000);
-
-function go(name) { view = name; showError(''); render(); }
+const current = () => { const name = location.hash.slice(1); return PAGES.some(([id]) => id === name) ? name : 'home'; };
 
 function render() {
-  $('nav').replaceChildren(...VIEWS.map((v) => btn(v, () => go(v), v === view ? 'on' : '')));
-  $('status').textContent = `${data.settings.paused ? 'PAUSED\n' : ''}${data.settings.mode === 'auto' ? 'Auto publish' : 'Approval mode'}\n${data.live ? 'Webhook connected' : 'Test mode: nothing is posted'}`;
-  $('view').replaceChildren(el('h1', { textContent: view === 'Command Center' ? `${data.settings.brandName}: social media agent team` : view }), ...views[view]());
+  const page = current();
+  const waiting = { approvals: count('needs_review', 'failed'), inbox: openMessages().length };
+  $('nav').replaceChildren(...PAGES.map(([id, icon, name]) => el('a', { className: id === page ? 'navlink on' : 'navlink', href: `#${id}` },
+    `${icon} ${name}`, waiting[id] ? el('span', { className: 'count', textContent: waiting[id] }) : null)));
+  $('title').textContent = PAGES.find(([id]) => id === page)[2];
+  const s = data.settings;
+  $('controls').replaceChildren(
+    el('span', { className: data.live ? 'tag ok' : 'tag wait', textContent: data.live ? 'Live' : 'Test mode: nothing is posted' }),
+    toggle('Autopilot', s.autopilot, (on, b) => call('settings', { autopilot: on }, b, on ? 'Autopilot on' : 'Autopilot off')),
+    toggle('Agents running', !s.paused, (on, b) => call('kill', { paused: !on }, b, on ? 'Agents running' : 'All stopped')));
+  $('user').textContent = data.user?.includes('@') ? data.user : '';
+  $('view').className = 'stack';
+  $('view').replaceChildren(...views[page]().filter(Boolean));
 }
+
+addEventListener('hashchange', () => { showError(''); document.body.classList.remove('open'); if (data) render(); scrollTo(0, 0); });
+$('menu').onclick = () => document.body.classList.toggle('open');
+$('shade').onclick = () => document.body.classList.remove('open');
+$('theme').onclick = () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('theme', next);
+};
+
+// Only Home refreshes by itself, and only when something changed, so typing is never lost.
+setInterval(async () => {
+  if (current() !== 'home' || document.hidden) return;
+  try {
+    const next = await fetchState();
+    if (JSON.stringify(next) !== snapshot) { data = next; snapshot = JSON.stringify(next); render(); }
+  } catch (error) { showError(error.message); }
+}, 5000);
 
 load().catch((e) => showError(e.message));

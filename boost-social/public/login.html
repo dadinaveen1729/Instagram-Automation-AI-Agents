@@ -11,6 +11,7 @@
 body{min-height:100vh;background:radial-gradient(1200px 700px at 70% 10%,#1b1440 0,transparent 60%),radial-gradient(900px 600px at 10% 90%,#3a0d18 0,transparent 60%),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:hidden}
 main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,420px);gap:36px;align-items:center;max-width:1240px;margin:0 auto;min-height:100vh;padding:28px}
 .logo{font-size:clamp(40px,6vw,68px);font-weight:900;letter-spacing:-2px}
+.logo{display:flex;align-items:center;gap:14px}.logo img{height:clamp(40px,6vw,66px);max-width:70%;object-fit:contain}
 .logo b{background:linear-gradient(90deg,var(--red),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
 .tag{color:var(--mute);font-size:17px;margin-top:4px}
 #team{position:relative;width:100%;aspect-ratio:1.25;max-width:700px;margin:48px auto 0}
@@ -47,7 +48,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #383d58;backgr
 <body>
 <main>
   <section>
-    <div class="logo">Boost <b>AI</b></div>
+    <div class="logo"><img src="/logo-light.png" alt="Boost Oxygen"><b>AI</b></div>
     <div class="tag">Your social media team, working for Boost Oxygen.</div>
     <div id="team"><svg viewBox="0 0 100 80" preserveAspectRatio="none"></svg><div id="core">BOOST<br>AI</div></div>
     <div id="say" aria-live="polite">Press “Meet the team” to hear from them.</div>

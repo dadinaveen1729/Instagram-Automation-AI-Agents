@@ -22,7 +22,8 @@ function signedIn(header = '', password) {
   return kind === 'Basic' && timingSafeEqual(digest(given), digest(password));
 }
 
-const FILES = { '/': ['hq.html', 'text/html'], '/app': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
+const LOGOS = { '/logo.png': 'boost-logo.png', '/logo-light.png': 'boost-logo-light.png' };
+const FILES = { '/': ['index.html', 'text/html'], '/app': ['index.html', 'text/html'], '/presentation': ['hq.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
 
 export function createApp(store = createStore(dataFile()), agent = createAgent(store), password = process.env.APP_PASSWORD) {
   const { state, save, log } = store;
@@ -73,6 +74,23 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
     'message': (b) => agent.receive({ text: b.text }),
     // For Zapier or Make to call when a new comment or DM arrives.
     'inbound': (b) => agent.receive(b),
+    // Drafts for every empty day in the coming week.
+    'fill': async () => {
+      if (state.settings.paused) throw new Error('Turn "Agents running" on first');
+      if (!state.settings.autopilot) throw new Error('Turn Autopilot on first');
+      state.retryAfter = 0;
+      let made = 0;
+      for (let day = 0; day < 7; day++) made += await agent.autopilot();
+      if (!made) throw new Error('Your week is already full, or drafting failed. See Activity on Home.');
+    },
+    'send-now': async (b) => {
+      const post = find(state.posts, b.id);
+      if (post.status !== 'scheduled') throw new Error('Approve this post first');
+      if (state.settings.paused) throw new Error('Turn "Agents running" on first');
+      post.scheduledAt = new Date().toISOString();
+      await agent.publishDue();
+      if (post.status === 'failed') throw new Error(post.note);
+    },
     'reply': (b) => agent.sendReply(b.id, b.reply),
     'message-done': (b) => { find(state.messages, b.id).done = true; },
   };
@@ -84,7 +102,14 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
     };
     if (req.url === '/healthz') return reply(200, { ok: true });
     const url = new URL(req.url, 'http://localhost');
+    // The sign-in page shows the logo, so these are open.
+    if (req.method === 'GET' && Object.hasOwn(LOGOS, url.pathname)) return reply(200, readFileSync(here(`public/${LOGOS[url.pathname]}`)), 'image/png');
+    if (url.pathname === '/logout') {
+      res.writeHead(302, { location: '/login', 'set-cookie': 'bs_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
+      return res.end();
+    }
     const ms = microsoftConfig();
+    let user = null;
     if (ms || password) {
       const key = ms?.key || process.env.SESSION_SECRET || digest(`session:${password}`).toString('hex');
       if (req.method === 'GET' && url.pathname === '/login') return reply(200, readFileSync(here('public/login.html')), 'text/html');
@@ -102,7 +127,8 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
       }
       // Scripts, Zapier and Make send the password. Once Microsoft is on, only incoming comments may.
       const machine = (!ms || url.pathname === '/api/inbound') && password && signedIn(req.headers.authorization, password);
-      if (!machine && !signedInUser(req, key)) {
+      user = signedInUser(req, key);
+      if (!machine && !user) {
         if (req.method !== 'GET' || url.pathname.startsWith('/api/')) return reply(401, { error: 'Sign in required' });
         res.writeHead(302, { location: '/login' });
         return res.end();
@@ -117,7 +143,7 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
       return reply(200, readFileSync(here(`public/${name}`)), type);
     }
     if (req.method === 'GET' && url.pathname === '/api/state') {
-      return reply(200, { ...state, platforms: PLATFORMS, ai: hasClaude(), live: Boolean(process.env.PUBLISH_WEBHOOK_URL) });
+      return reply(200, { ...state, platforms: PLATFORMS, user, ai: hasClaude(), live: Boolean(process.env.PUBLISH_WEBHOOK_URL) });
     }
     const name = url.pathname.replace('/api/', '');
     if (req.method !== 'POST' || !Object.hasOwn(actions, name)) return reply(404, { error: 'Not found' });
