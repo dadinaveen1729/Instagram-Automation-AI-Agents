@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { checkPost } from './compliance.js';
 import { draftPosts, draftReply, FIXED_REPLIES, hasClaude, triage } from './generate.js';
 import { publish } from './publish.js';
+import { pickPhoto } from './media.js';
 import { PLATFORMS } from './platforms.js';
 
 const HOUR = 3_600_000;
@@ -28,7 +29,9 @@ export function createAgent(store, deps = {}) {
     if (!about || !chosen.length) throw new Error('Give a topic and at least one platform');
     const scheduledAt = new Date(when || Date.now() + 24 * HOUR).toISOString();
     log('Orchestrator', 'Content Engine', `Brief: "${about}" for ${chosen.map((p) => PLATFORMS[p].name).join(', ')}.`);
-    const { posts, source } = await draft(about, chosen, state.settings);
+    // The photo is chosen first, so the words can be written to match it.
+    const photo = pickPhoto(state.media, about);
+    const { posts, source } = await draft(about, chosen, state.settings, photo?.description);
     log('Content Engine', 'Orchestrator', `${posts.length} draft(s) ready (${source === 'template' ? 'template' : 'written by Claude'}).`);
 
     const media = state.settings.mediaUrls;
@@ -37,16 +40,17 @@ export function createAgent(store, deps = {}) {
       // One automatic rewrite when the safety check objects.
       if (checkPost(post, state.settings.banned).length) {
         log('Safety Check', 'Content Engine', `Rewrite needed for ${PLATFORMS[post.platform].name}.`);
-        const again = await draft(`${about}. Rewrite without any health, performance or guarantee claim.`, [post.platform], state.settings);
+        const again = await draft(`${about}. Rewrite without any health, performance or guarantee claim.`, [post.platform], state.settings, photo?.description);
         post = again.posts[0] || post;
       }
       post = { ...post, id: randomUUID(), topic: about, source, scheduledAt, note: '' };
-      post.mediaUrl = media.length ? media[(state.posts.length + made.length) % media.length] : '';
+      post.mediaUrl = photo ? photo.url : media.length ? media[(state.posts.length + made.length) % media.length] : '';
       post.flags = holds(post);
       post.status = state.settings.mode === 'auto' && !post.flags.length ? 'scheduled' : 'needs_review';
       made.push(post);
     }
     state.posts.push(...made);
+    if (photo) photo.uses += 1;
     const held = made.filter((p) => p.status === 'needs_review').length;
     log('Publishing', 'Orchestrator', `${made.length - held} scheduled, ${held} held for a person.`);
     await save();

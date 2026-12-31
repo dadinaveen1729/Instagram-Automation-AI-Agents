@@ -20,6 +20,15 @@ const POSTS_SCHEMA = object({
   }) },
 });
 const REPLY_SCHEMA = object({ reply: string });
+const PHOTO_SCHEMA = object({ description: string, tags: { type: 'array', items: string } });
+
+// Claude looks at a photo once, so later posts can be matched to what is really in it.
+export async function describePhoto(jpeg) {
+  return askClaude('You catalogue photos for a brand\'s social media library.', [
+    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: jpeg.toString('base64') } },
+    { type: 'text', text: 'Describe what is visible in one plain sentence, without naming anyone. Give up to 12 lower-case one-word tags for the place, activity, season and mood.' },
+  ], PHOTO_SCHEMA);
+}
 
 async function askClaude(system, prompt, schema) {
   const client = new Anthropic();
@@ -56,11 +65,11 @@ function templateDrafts(topic, platforms, s) {
   }));
 }
 
-export async function draftPosts(topic, platforms, settings) {
+export async function draftPosts(topic, platforms, settings, photo = '') {
   if (!hasClaude()) return { source: 'template', posts: templateDrafts(topic, platforms, settings) };
   const rules = platforms.map((p) => `${p}: up to ${PLATFORMS[p].limit} characters including hashtags, at most ${PLATFORMS[p].maxTags} hashtags`).join('\n');
   const result = await askClaude(brand(settings),
-    `Topic: ${topic}\nWrite exactly one post for each platform, adapted to how people use it.\n${rules}\nvisualIdea describes the photo or video to make. videoScript is for TikTok and YouTube only, otherwise empty.`,
+    `Topic: ${topic}\n${photo ? `The photo going out with these posts shows: ${photo}\nWrite each caption to fit that photo.\n` : ''}Write exactly one post for each platform, adapted to how people use it.\n${rules}\nvisualIdea describes the photo or video to make. videoScript is for TikTok and YouTube only, otherwise empty.`,
     POSTS_SCHEMA);
   return { source: 'claude', posts: result.posts.filter((p) => platforms.includes(p.platform)) };
 }

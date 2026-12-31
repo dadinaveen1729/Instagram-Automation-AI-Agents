@@ -1,4 +1,4 @@
-import { BlobNotFoundError, BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
+import { BlobNotFoundError, BlobPreconditionFailedError, del, get, head, put } from '@vercel/blob';
 import { createStore } from './store.js';
 
 const PATH = 'boost-social/store.json';
@@ -27,5 +27,10 @@ export async function createBlobStore() {
       throw error;
     }
   }));
-  return { ...store, save };
+  const files = {
+    put: (name, body) => put(`boost-social/media/${name}`, body, { access: 'private', contentType: 'image/jpeg' }),
+    get: async (name) => Buffer.from(await new Response((await get(`boost-social/media/${name}`, { access: 'private' })).stream).arrayBuffer()),
+    del: (name) => del(`boost-social/media/${name}`),
+  };
+  return { ...store, save, files };
 }

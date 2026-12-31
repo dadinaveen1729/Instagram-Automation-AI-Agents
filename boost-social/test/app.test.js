@@ -13,6 +13,7 @@ const fake = (caption) => ({
 });
 
 import { checkConnections } from '../lib/check.js';
+import { pickPhoto } from '../lib/media.js';
 test('connection test reports what answers and posts nothing real', async () => {
   const sent = [];
   const fake = async (url, options) => { sent.push(JSON.parse(options.body)); return { ok: false, status: 410 }; };
@@ -175,4 +176,11 @@ test('password sign-in: pages go to the login screen, then a cookie lets you in'
   assert.match((await get('/login1')).headers.get('set-cookie'), /bs_next=\/design1/);
   assert.equal((await get('/', { cookie: `${cookie}; ${asked}` })).headers.get('location'), '/design4');
   assert.equal((await get('/', { cookie: `${cookie}; bs_next=https://elsewhere.example` })).status, 200);
+});
+
+test('the photo that matches the brief is used, then the least used one', () => {
+  const media = [{ tags: ['ski', 'snow'], description: '', uses: 0 }, { tags: ['hiking', 'canyon'], description: '', uses: 3 }, { tags: [], description: '', uses: 1 }];
+  assert.equal(pickPhoto(media, 'Weekend hiking trip'), media[1]);
+  assert.equal(pickPhoto(media, 'Game day'), media[0]);
+  assert.equal(pickPhoto([], 'Game day'), null);
 });

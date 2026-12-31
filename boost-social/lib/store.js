@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
+import { localFiles } from './files.js';
 
 const DEFAULTS = {
   settings: {
@@ -15,6 +16,7 @@ const DEFAULTS = {
     topics: ['Behind the product', 'Hiking and the outdoors', 'Game day', 'Travel to high places', 'Questions people ask'],
   },
   posts: [],
+  media: [],
   messages: [],
   feed: [],
   retryAfter: 0,
@@ -37,5 +39,5 @@ export function createStore(file, loaded) {
     state.feed.unshift({ at: new Date().toISOString(), from, to, text });
     state.feed.length = Math.min(state.feed.length, 200);
   };
-  return { state, save, log };
+  return { state, save, log, files: file && localFiles(join(dirname(file), 'media')) };
 }

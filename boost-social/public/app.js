@@ -1,4 +1,4 @@
-const PAGES = [['home', '', 'Home'], ['create', '', 'Create'], ['approvals', '', 'Approvals'], ['calendar', '', 'Calendar'], ['inbox', '', 'Inbox'], ['agents', '', 'AI agents'], ['connections', '', 'Connections'], ['settings', '', 'Settings']];
+const PAGES = [['home', '', 'Home'], ['create', '', 'Create'], ['approvals', '', 'Approvals'], ['calendar', '', 'Calendar'], ['library', '', 'Photo library'], ['inbox', '', 'Inbox'], ['agents', '', 'AI agents'], ['connections', '', 'Connections'], ['settings', '', 'Settings']];
 const STATUS = { needs_review: 'Needs approval', scheduled: 'Scheduled', publishing: 'Sending', sent: 'Sent', test_published: 'Test published', failed: 'Failed' };
 const OPEN = ['needs_review', 'scheduled', 'failed'];
 let data;
@@ -216,6 +216,24 @@ const views = {
     ];
   },
   agents() { return [agentCards()]; },
+  library() {
+    const picker = el('input', { type: 'file', accept: 'image/*', multiple: true, onchange: () => upload([...picker.files]) });
+    return [
+      card(field('Add photos (you can choose many)', picker),
+        muted(data.ai ? 'Claude looks at each photo and tags it. New posts use the photo that fits the topic.' : 'Type tags such as hiking or ski under each photo. Once the Claude key is added, new photos are tagged for you.')),
+      data.media.length ? el('div', { className: 'grid' }, data.media.map((m) => {
+        const tags = el('input', { type: 'text', value: m.tags.join(' '), placeholder: 'hiking mountain friends' });
+        return card(
+          el('img', { className: 'thumb', src: m.url, alt: m.description || m.name, loading: 'lazy' }),
+          m.description ? muted(m.description) : null,
+          field('Tags', tags),
+          muted(`Used in ${m.uses} draft${m.uses === 1 ? '' : 's'}`),
+          el('div', { className: 'row' },
+            btn('Save tags', (b) => call('media-tags', { id: m.id, tags: tags.value }, b, 'Tags saved'), 'btn alt'),
+            btn('Delete', (b) => { if (confirm('Delete this photo?')) call('media-delete', { id: m.id }, b, 'Deleted'); }, 'btn alt')));
+      })) : card(muted('No photos yet.')),
+    ];
+  },
   connections() {
     // "Added" means a setting exists; "Working" means the service answered the test.
     const row = (name, state, how, extra) => card(el('div', { className: 'row' }, el('h3', { textContent: name }), tag(state[0], state[1], state[1])), muted(how), extra || null);
@@ -256,6 +274,30 @@ const views = {
       }, b, 'Settings saved'))))];
   },
 };
+
+// Photos are made smaller in the browser before they are sent.
+async function shrink(file) {
+  const picture = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const scale = Math.min(1, 2000 / Math.max(picture.width, picture.height));
+  const canvas = el('canvas', { width: Math.round(picture.width * scale), height: Math.round(picture.height * scale) });
+  canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
+  return new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.85));
+}
+async function upload(chosen) {
+  const failed = [];
+  for (const [index, file] of chosen.entries()) {
+    toast(`Adding photo ${index + 1} of ${chosen.length}…`);
+    try {
+      const answer = await fetch(`/api/upload?name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: await shrink(file) });
+      if (!answer.ok) throw new Error((await answer.json()).error);
+    } catch {
+      failed.push(file.name);
+    }
+  }
+  await load();
+  showError(failed.length ? `Could not add: ${failed.join(', ')}` : '');
+  if (!failed.length) toast('Photos added');
+}
 
 const current = () => { const name = location.hash.slice(1); return PAGES.some(([id]) => id === name) ? name : 'home'; };
 

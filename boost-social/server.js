@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { createStore } from './lib/store.js';
 import { createAgent } from './lib/agent.js';
 import { checkConnections } from './lib/check.js';
-import { hasClaude } from './lib/generate.js';
+import { describePhoto, hasClaude } from './lib/generate.js';
+import { toTags } from './lib/media.js';
 import { PLATFORMS } from './lib/platforms.js';
 import { microsoftConfig, microsoftRoutes, sessionCookie, signedInUser } from './lib/auth.js';
 
@@ -27,7 +28,7 @@ const OPEN_FILES = { '/air.js': ['air.js', 'text/javascript'], '/team.mp3': ['te
 const FILES = { '/': ['sim.html', 'text/html'], '/app': ['index.html', 'text/html'], '/map': ['hq.html', 'text/html'], '/designs': ['designs.html', 'text/html'], '/design1': ['design1.html', 'text/html'], '/design2': ['design2.html', 'text/html'], '/design3': ['design3.html', 'text/html'], '/design4': ['design4.html', 'text/html'], '/voice.mp3': ['voice.mp3', 'audio/mpeg'], '/intro.mp3': ['intro.mp3', 'audio/mpeg'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
 
 export function createApp(store = createStore(dataFile()), agent = createAgent(store), password = process.env.APP_PASSWORD) {
-  const { state, save, log } = store;
+  const { state, save, log, files } = store;
 
   const find = (list, id) => {
     const item = list.find((x) => x.id === id);
@@ -72,6 +73,15 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
       if (b.mediaUrls) s.mediaUrls = list(b.mediaUrls).filter((u) => u.startsWith('https://'));
       state.retryAfter = 0;
     },
+    'media-tags': (b) => { find(state.media, b.id).tags = toTags(b.tags); },
+    'media-delete': async (b) => {
+      const item = find(state.media, b.id);
+      if (state.posts.some((p) => p.mediaUrl === item.url && ['needs_review', 'scheduled', 'publishing', 'failed'].includes(p.status))) {
+        throw new Error('A waiting post uses this photo. Delete that post first.');
+      }
+      await files.del(`${item.id}.jpg`);
+      state.media.splice(state.media.indexOf(item), 1);
+    },
     'check': async () => { state.checks = await checkConnections(); },
     'message': (b) => agent.receive({ text: b.text }),
     // For Zapier or Make to call when a new comment or DM arrives.
@@ -108,6 +118,12 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
     if (req.method === 'GET' && Object.hasOwn(OPEN_FILES, url.pathname)) {
       const [name, type] = OPEN_FILES[url.pathname];
       return reply(200, readFileSync(here(`public/${name}`)), type);
+    }
+    // Posting tools fetch photos without signing in, so each has a long random address.
+    const shared = req.method === 'GET' && /^\/m\/([0-9a-f-]{36})\.jpg$/.exec(url.pathname)?.[1];
+    if (shared) {
+      if (!state.media.some((m) => m.id === shared)) return reply(404, { error: 'Not found' });
+      return reply(200, await files.get(`${shared}.jpg`), 'image/jpeg');
     }
     const preview = req.method === 'GET' && /^\/login([1-4])$/.exec(url.pathname);
     if (preview) {
@@ -161,6 +177,39 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
     }
     if (req.method === 'GET' && url.pathname === '/api/state') {
       return reply(200, { ...state, platforms: PLATFORMS, user, ai: hasClaude(), live: Boolean(process.env.PUBLISH_WEBHOOK_URL) });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/upload') {
+      // Only this type is accepted, so another website cannot send a form here.
+      if (req.headers['content-type'] !== 'image/jpeg') return reply(415, { error: 'JPEG photos only' });
+      try {
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+          if ((size += chunk.length) > 4_000_000) throw new Error('This photo is too large');
+          chunks.push(chunk);
+        }
+        const body = Buffer.concat(chunks);
+        if (body[0] !== 0xff || body[1] !== 0xd8) throw new Error('This is not a JPEG photo');
+        const id = randomUUID();
+        const label = (url.searchParams.get('name') || '').slice(0, 100);
+        const host = req.headers.host;
+        const origin = process.env.APP_URL || `${/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? 'http' : 'https'}://${host}`;
+        const item = { id, name: label, url: `${origin}/m/${id}.jpg`, description: '', tags: toTags(label), uses: 0 };
+        await files.put(`${id}.jpg`, body);
+        if (hasClaude()) {
+          try {
+            const seen = await describePhoto(body);
+            Object.assign(item, { description: seen.description, tags: toTags(seen.tags.join(' ')) });
+          } catch (error) {
+            log('Content Engine', 'Owner', `Could not read a photo: ${error.message}`);
+          }
+        }
+        state.media.unshift(item);
+        await save();
+        return reply(200, { ok: true });
+      } catch (error) {
+        return reply(400, { error: error.message });
+      }
     }
     const name = url.pathname.replace('/api/', '');
     if (req.method !== 'POST' || !Object.hasOwn(actions, name)) return reply(404, { error: 'Not found' });
