@@ -12,6 +12,17 @@ const fake = (caption) => ({
   draftPosts: async (topic, platforms) => ({ source: 'test', posts: platforms.map((platform) => ({ platform, caption, hashtags: [], visualIdea: '', videoScript: '' })) }),
 });
 
+import { checkConnections } from '../lib/check.js';
+test('connection test reports what answers and posts nothing real', async () => {
+  const sent = [];
+  const fake = async (url, options) => { sent.push(JSON.parse(options.body)); return { ok: false, status: 410 }; };
+  const result = await checkConnections({ PUBLISH_WEBHOOK_URL: 'https://hook.example' }, { fetch: fake, askClaude: async () => ({}) });
+  assert.equal(result.claude.ok, true);
+  assert.match(result.webhook.note, /410/);
+  assert.equal(sent[0].type, 'test');
+  assert.equal((await checkConnections({}, { askClaude: async () => ({}) })).webhook.ok, false);
+});
+
 test('health claims are flagged and plain copy is not', () => {
   assert.ok(checkPost({ platform: 'instagram', caption: 'Cures headaches and boosts recovery' }).length >= 2);
   assert.deepEqual(checkPost({ platform: 'instagram', caption: 'Pack a can for the trail.' }), []);

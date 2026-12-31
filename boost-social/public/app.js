@@ -107,7 +107,9 @@ function postEditor(post) {
   const send = (action, button, done) => call('post', { id: post.id, action, caption: caption.value, scheduledAt: time.value === started ? '' : exact(time.value), reviewedFlags: reviewed.checked }, button, done);
   return card(
     el('div', { className: 'row' }, pill(post.platform), el('span', { className: post.status === 'scheduled' ? 'tag ok' : 'tag wait', textContent: STATUS[post.status] })),
-    muted(post.topic), caption,
+    muted(post.topic),
+    post.mediaUrl ? el('img', { className: 'thumb', src: post.mediaUrl, alt: 'Photo for this post' }) : null,
+    caption,
     post.hashtags.length ? muted(post.hashtags.join(' ')) : null,
     post.visualIdea ? muted(`Visual: ${post.visualIdea}`) : null,
     post.videoScript ? muted(`Script: ${post.videoScript}`) : null,
@@ -215,13 +217,26 @@ const views = {
   },
   agents() { return [agentCards()]; },
   connections() {
-    const row = (name, ok, yes, no, how) => card(el('div', { className: 'row' }, el('h3', { textContent: name }), tag(ok, yes, no)), muted(how));
-    return [el('div', { className: 'grid' },
-      row('Microsoft sign-in', Boolean(data.user?.includes('@')), 'Connected', 'Not used', 'Only Boost Oxygen accounts can sign in.'),
-      row('Claude writer', data.ai, 'Connected', 'Not connected', 'Add ANTHROPIC_API_KEY in Vercel → boost-social → Settings → Environment Variables, then redeploy.'),
-      row('Posting to social accounts', data.live, 'Connected', 'Not connected', 'Make a Zapier or Make webhook that posts to your accounts, and add it as PUBLISH_WEBHOOK_URL in Vercel.'),
-      row('Photos and video', data.settings.mediaUrls.length > 0, `${data.settings.mediaUrls.length} links`, 'None added', 'Paste https links to your photos or videos in Settings.'),
-      row('Analytics and mentions', false, '', 'Not built yet', 'Radar, Search and Results need your Instagram, Google Analytics and Search Console accounts. That work has not been built yet.'))];
+    // "Added" means a setting exists; "Working" means the service answered the test.
+    const row = (name, state, how, extra) => card(el('div', { className: 'row' }, el('h3', { textContent: name }), tag(state[0], state[1], state[1])), muted(how), extra || null);
+    const checked = (result, added) => (!added ? [false, 'Not connected'] : result ? [result.ok, result.ok ? 'Working' : 'Not working'] : [true, 'Added, not tested']);
+    const checks = data.checks;
+    const link = (text, href) => el('a', { className: 'btn alt', textContent: text, href, target: '_blank', rel: 'noopener' });
+    const env = 'https://vercel.com/boost-oxygen-developer/boost-social/settings/environment-variables';
+    const photos = ['6_b99fcd48-c2b2-460e-a51f-555a91ef76c6.jpg?v=1789579618', '5_2791e206-819c-4398-99e3-e1458eec811e.jpg?v=1789579545', 'Large-Natural-Lifestyle-1.jpg?v=1777402173', 'Large-Breathe-Menthol-Eucalyptus-Lifestyle-2.jpg?v=1777402173']
+      .map((file) => `https://www.boostoxygen.com/cdn/shop/files/${file}&width=1080`);
+    return [
+      card(el('div', { className: 'row' }, btn('Test connections', (b) => { toast('Testing…'); call('check', {}, b, 'Test finished'); }, 'btn'),
+        muted(checks ? `Last tested ${when(checks.at)}. Nothing was posted.` : 'Checks each link for real. Nothing gets posted.'))),
+      el('div', { className: 'grid' },
+        row('Microsoft sign-in', [Boolean(data.user?.includes('@')), data.user?.includes('@') ? 'Working' : 'Not used'], 'Only Boost Oxygen accounts can sign in.'),
+        row('Claude writer', checked(checks?.claude, data.ai), checks?.claude.note || 'Step 1: make a key, add it in Vercel as ANTHROPIC_API_KEY.',
+          el('div', { className: 'row' }, link('Get a key', 'https://platform.claude.com/settings/keys'), link('Add it in Vercel', env))),
+        row('Posting to social accounts', checked(checks?.webhook, data.live), checks?.webhook.note || 'Step 2: make a webhook in Make or Zapier, add it in Vercel as PUBLISH_WEBHOOK_URL.',
+          el('div', { className: 'row' }, link('Open Make', 'https://www.make.com'), link('Open Zapier', 'https://zapier.com'), link('Add it in Vercel', env))),
+        row('Photos', [data.settings.mediaUrls.length > 0, data.settings.mediaUrls.length ? `${data.settings.mediaUrls.length} links` : 'None added'], 'Step 3: new drafts get one of these photos. Change them any time in Settings.',
+          data.settings.mediaUrls.length ? null : el('div', { className: 'row' }, btn('Use our website photos', (b) => call('settings', { mediaUrls: photos }, b, 'Photos added'), 'btn alt'))),
+        row('Analytics and mentions', [false, 'Not built yet'], 'Radar, Search and Results are not built. Posting works without them.'))];
   },
   settings() {
     const s = data.settings;

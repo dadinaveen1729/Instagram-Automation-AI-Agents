@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createStore } from './lib/store.js';
 import { createAgent } from './lib/agent.js';
+import { checkConnections } from './lib/check.js';
 import { hasClaude } from './lib/generate.js';
 import { PLATFORMS } from './lib/platforms.js';
 import { microsoftConfig, microsoftRoutes, sessionCookie, signedInUser } from './lib/auth.js';
@@ -71,6 +72,7 @@ export function createApp(store = createStore(dataFile()), agent = createAgent(s
       if (b.mediaUrls) s.mediaUrls = list(b.mediaUrls).filter((u) => u.startsWith('https://'));
       state.retryAfter = 0;
     },
+    'check': async () => { state.checks = await checkConnections(); },
     'message': (b) => agent.receive({ text: b.text }),
     // For Zapier or Make to call when a new comment or DM arrives.
     'inbound': (b) => agent.receive(b),
