@@ -25,7 +25,7 @@ function signedIn(header = '', password) {
 }
 
 const OPEN_FILES = { '/air.js': ['air.js', 'text/javascript'], '/team.mp3': ['team.mp3', 'audio/mpeg'], '/logo.png': ['boost-logo.png', 'image/png'], '/logo-light.png': ['boost-logo-light.png', 'image/png'] };
-const FILES = { '/': ['sim.html', 'text/html'], '/app': ['index.html', 'text/html'], '/map': ['hq.html', 'text/html'], '/designs': ['designs.html', 'text/html'], '/design1': ['design1.html', 'text/html'], '/design2': ['design2.html', 'text/html'], '/design3': ['design3.html', 'text/html'], '/design4': ['design4.html', 'text/html'], '/voice.mp3': ['voice.mp3', 'audio/mpeg'], '/intro.mp3': ['intro.mp3', 'audio/mpeg'], '/app.js': ['app.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
+const FILES = { '/': ['sim.html', 'text/html'], '/app': ['index.html', 'text/html'], '/map': ['hq.html', 'text/html'], '/designs': ['designs.html', 'text/html'], '/design1': ['design1.html', 'text/html'], '/design2': ['design2.html', 'text/html'], '/design3': ['design3.html', 'text/html'], '/design4': ['design4.html', 'text/html'], '/voice.mp3': ['voice.mp3', 'audio/mpeg'], '/intro.mp3': ['intro.mp3', 'audio/mpeg'], '/app.js': ['app.js', 'text/javascript'], '/studio.js': ['studio.js', 'text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
 
 export function createApp(store = createStore(dataFile()), agent = createAgent(store), password = process.env.APP_PASSWORD) {
   const { state, save, log, files } = store;

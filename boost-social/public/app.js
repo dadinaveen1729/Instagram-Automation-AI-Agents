@@ -1,4 +1,5 @@
-const PAGES = [['home', '', 'Home'], ['create', '', 'Create'], ['approvals', '', 'Approvals'], ['calendar', '', 'Calendar'], ['library', '', 'Photo library'], ['inbox', '', 'Inbox'], ['agents', '', 'AI agents'], ['connections', '', 'Connections'], ['settings', '', 'Settings']];
+import { studioPage } from '/studio.js';
+const PAGES = [['home', '', 'Home'], ['create', '', 'Create'], ['approvals', '', 'Approvals'], ['calendar', '', 'Calendar'], ['library', '', 'Photo library'], ['studio', '', 'Video studio'], ['inbox', '', 'Inbox'], ['agents', '', 'AI agents'], ['connections', '', 'Connections'], ['settings', '', 'Settings']];
 const STATUS = { needs_review: 'Needs approval', scheduled: 'Scheduled', publishing: 'Sending', sent: 'Sent', test_published: 'Test published', failed: 'Failed' };
 const OPEN = ['needs_review', 'scheduled', 'failed'];
 let data;
@@ -234,6 +235,7 @@ const views = {
       })) : card(muted('No photos yet.')),
     ];
   },
+  studio() { return studioPage({ data, el, card, field, btn, muted, link, render, toast, showError }); },
   connections() {
     // "Added" means a setting exists; "Working" means the service answered the test.
     const row = (name, state, how, extra) => card(el('div', { className: 'row' }, el('h3', { textContent: name }), tag(state[0], state[1], state[1])), muted(how), extra || null);
